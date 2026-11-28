@@ -82,6 +82,7 @@ Server 的业务访问记录以 `server_id`、`connection_id`、`user`、`target
 | `reverse_agent_target_connected` | Agent 的本机目标 SOCKS 代理已回复成功；增加 `elapsed_ms` |
 | `reverse_target_connected` | Server 已完整消费 Agent 的成功 REP；增加 `elapsed_ms`，随后开启下行透传 |
 | `reverse_session_failed` / `reverse_agent_resource_failed` | 按上述异常分类选择 INFO / WARNING / ERROR；包含标识、已知目标及 `stage`、`error_type`、`elapsed_ms` |
+| `reverse_accept_resource_exhausted` | WARNING，接入时 FD 或内存不足；包含 `stage`、`error_type`、`errno`、`rejected`、`connections` 和 `retry_in_ms`，设置 socket 失败时增加 `peer` |
 | `reverse_agent_idle_disconnected` | 空闲资源已断连；资源标识、`user` 和 `idle_ms` |
 | `reverse_agent_retry_scheduled` | INFO，为该 `user` 安排注册重试；`agent_id`、`user` 和 `retry_in_ms`，具体失败级别见对应失败事件 |
 
@@ -120,6 +121,16 @@ Server 的 `reverse_target_connected.elapsed_ms` 从发送反向 CONNECT 前开�
 队列超时记录为 `stage=resource_wait error_type=TimeoutError`，包含 `wait_ms`；
 尚未提前回复时，失败日志包含准备发送的 `reply_code`；已有提前成功时省略该字段，
 不会再发送第二份 SOCKS 回复。
+
+`reverse_accept_resource_exhausted` 的 `stage` 区分预留应急 FD 的 `accept_reserve`、
+接受 socket 的 `accept` 和设置 socket 的 `connection_setup`。`errno` 是 Linux 错误号，
+例如 `24` 为进程 FD 上限耗尽。`rejected=True` 表示已关闭一条新连接；若资源不足或
+接入竞争使应急 accept 也失败，记录 `False`，待接入连接仍由内核监听队列持有。
+这类异常不终止 Server，也不关闭已有业务；接入循环每次等待 100ms 后重试，避免忙循环。
+每个 ReverseServer 监听器额外预留一个 `/dev/null` FD，用于耗尽时接受并关闭一条新连接，
+随后重新预留；关闭 Server 时释放。其他不可恢复的监听器错误仍使用 ERROR 并停止服务。
+业务阶段的 `reverse_session_failed` 若来自带错误号的 `OSError`，也会包含 `errno`；
+例如 `stage=pipe_setup errno=24` 表示 splice pipe 分配失败，只拒绝当前业务并回收其资源。
 
 然后查看 Agent 的 DEBUG 事件 `reverse_agent_pool`，先按 `agent_id + user` 区分组：
 

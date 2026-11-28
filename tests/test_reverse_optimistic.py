@@ -260,6 +260,7 @@ def test_pending_reply_cancellation_closes_both_streams_and_reclaims_descriptors
 
 def test_pipe_allocation_failure_precedes_optimistic_success_and_reverse_connect(
     monkeypatch,
+    caplog,
 ):
     async def scenario():
         baseline = len(os.listdir("/proc/self/fd"))
@@ -283,6 +284,15 @@ def test_pipe_allocation_failure_precedes_optimistic_success_and_reverse_connect
                 await eventually(lambda: server.active_connections == 0)
                 assert server.resource_count == server.business_connections == 0
                 assert server.slots_in_use == 0
+                failure = next(
+                    record
+                    for record in caplog.records
+                    if getattr(record, "event", None) == "reverse_session_failed"
+                )
+                assert failure.stage == "pipe_setup"
+                assert failure.errno == errno.EMFILE
+                assert failure.levelname == "WARNING"
+                assert not server._accept_task.done()
         assert len(os.listdir("/proc/self/fd")) == baseline
 
     run(scenario)

@@ -476,6 +476,12 @@ Agent 可读 `connection_count`（所有反向资源）、`idle_connections`（�
 不传参数查询默认 `None` 组，空字符串组需显式传 `""`。
 两侧计数不要求在每个瞬间相等：ACK 传播、领取、断连检测会造成短暂差异。
 
+Server 接入时遇到 `EMFILE`、`ENFILE`、`ENOBUFS` 或 `ENOMEM`，记录 WARNING，
+尝试关闭一条新连接，并在 100ms 后重试，已有隧道继续运行。每个监听器额外预留一个
+应急 FD；若竞争使应急 accept 仍失败，则等待容量恢复。splice pipe 分配失败只拒绝
+当前业务并回收对应配额。逻辑连接/slot 上限不会自动设置进程的 `RLIMIT_NOFILE`：
+一条转发业务需要两个 socket 和四个 pipe FD，部署时仍需为 FD 上限留出余量。
+
 正常注册、业务请求、排队、资源领取及目标代理成功均有 INFO 访问日志；
 DEBUG 另外记录补池决策、等待 ACK、退避和连接预算限制。
 启用方式、各阶段耗时与池计数字段见 [访问日志与排队诊断](logging.md)。

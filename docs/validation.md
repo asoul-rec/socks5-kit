@@ -413,3 +413,20 @@ GitHub Release 和附件。版本为 `年.月.日.序号`，同日取最大现�
 项目版本及 lockfile、构建、替换 editable 安装，确认导入来自 site-packages 且元数据版本一致。
 对该 wheel 执行全量 **870 passed，无跳过**，启用 asyncio debug、Python dev 模式、
 `-W error` 及 DEBUG 日志。GitHub 托管 runner 与真实 Release 发布须在工作流推送后验证。
+
+## Reverse Server 接入资源耗尽恢复（2026-11-28）
+
+接入遇到 `EMFILE`、`ENFILE`、`ENOBUFS` 或 `ENOMEM` 时记录 WARNING，
+保留已有会话，等待 100ms 后重试。每个监听器预留一个应急 FD，accept 失败时临时释放，
+尝试接收并关闭一条排队的新连接；预留失败或容量被抢占时也不结束服务。
+已接受 socket 的初始化失败只关闭该 socket；pipe 分配失败沿用单请求回收，
+Server 的 OSError 日志增加 `errno`。逻辑配额及 reverse 协议不变。
+
+新增 11 项回归检查，覆盖四种资源错误、应急 accept 的就绪和 FD 竞争、socket 初始化失败、
+预留 FD 的重试节流与取消，以及真正不可恢复的监听错误仍被报告。
+在独立子进程中将 `RLIMIT_NOFILE` 软限制设为 64 并实际耗尽 FD，验证新连接被关闭、
+已有业务仍可双向传输、释放容量后恢复注册，最终 FD 回到基线。
+现有 pipe 第二次分配失败测试增加 errno、日志级别和监听存活断言。
+
+全量 **881 passed，无跳过**，启用 asyncio debug、Python dev 模式、`-W error`
+及 DEBUG 日志；Ruff 与格式检查通过。

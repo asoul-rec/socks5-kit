@@ -1,9 +1,11 @@
 """SOCKS5 ingress and randomly selected, single-use reverse resources."""
 
 import asyncio
+import errno
 import functools
 import itertools
 import logging
+import os
 import random
 import socket
 from collections import OrderedDict
@@ -30,6 +32,8 @@ logger = logging.getLogger(__name__)
 type User = bytes | None
 _connection_ids = itertools.count(1)
 _resource_ids = itertools.count(1)
+_ACCEPT_RETRY_DELAY = 0.1
+_ACCEPT_RESOURCE_ERRORS = {errno.EMFILE, errno.ENFILE, errno.ENOBUFS, errno.ENOMEM}
 
 
 @dataclass(eq=False, slots=True)
@@ -73,6 +77,7 @@ class ReverseServer:
         self._options = options or ReverseServerOptions()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._listener: socket.socket | None = None
+        self._accept_reserve_fd: int | None = None
         self._accept_task: asyncio.Task | None = None
         self._sessions: set[asyncio.Task] = set()
         self._resources: set[_Resource] = set()
@@ -207,27 +212,83 @@ class ReverseServer:
     async def _accept_loop(self) -> None:
         assert self._loop is not None and self._listener is not None
         while True:
-            connection, peer = await self._loop.sock_accept(self._listener)
-            if len(self._sessions) >= self._options.max_connections:
-                self._log_event(
-                    logging.WARNING,
-                    "reverse_connection_rejected",
-                    peer=peer,
-                    reason="max_connections",
-                    connections=self.active_connections,
-                    max_connections=self._options.max_connections,
-                )
-                connection.close()
-                continue
+            connection = None
+            peer = None
+            stage = "accept_reserve"
             try:
+                if self._accept_reserve_fd is None:
+                    self._accept_reserve_fd = os.open(
+                        os.devnull, os.O_RDONLY | os.O_CLOEXEC
+                    )
+                stage = "accept"
+                connection, peer = await self._loop.sock_accept(self._listener)
+                if len(self._sessions) >= self._options.max_connections:
+                    self._log_event(
+                        logging.WARNING,
+                        "reverse_connection_rejected",
+                        peer=peer,
+                        reason="max_connections",
+                        connections=self.active_connections,
+                        max_connections=self._options.max_connections,
+                    )
+                    connection.close()
+                    continue
+                stage = "connection_setup"
                 connection.setblocking(False)
                 connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                 task = self._loop.create_task(self._serve_connection(connection, peer))
+            except OSError as exc:
+                if connection is not None:
+                    connection.close()
+                if exc.errno not in _ACCEPT_RESOURCE_ERRORS:
+                    raise
+                rejected = connection is not None
+                if stage == "accept":
+                    rejected = self._reject_pending_connection()
+                self._log_event(
+                    logging.WARNING,
+                    "reverse_accept_resource_exhausted",
+                    stage=stage,
+                    error_type=type(exc).__name__,
+                    errno=exc.errno,
+                    peer=peer,
+                    rejected=rejected,
+                    connections=self.active_connections,
+                    retry_in_ms=_ACCEPT_RETRY_DELAY * 1000,
+                )
+                # Yield even if the listener stays readable while resources are
+                # exhausted, leaving existing sessions free to make progress.
+                await asyncio.sleep(_ACCEPT_RETRY_DELAY)
+                continue
             except BaseException:
-                connection.close()
+                if connection is not None:
+                    connection.close()
                 raise
             self._sessions.add(task)
             task.add_done_callback(functools.partial(self._session_done, connection))
+
+    def _reject_pending_connection(self) -> bool:
+        """Temporarily release one FD to accept and close one pending client."""
+        if self._accept_reserve_fd is None:
+            return False
+        os.close(self._accept_reserve_fd)
+        self._accept_reserve_fd = None
+        assert self._listener is not None
+        try:
+            connection, _peer = self._listener.accept()
+        except OSError as exc:
+            # Another thread/process may take the freed capacity, or the client
+            # may disappear. Restore the reserve after the retry delay instead.
+            if exc.errno not in _ACCEPT_RESOURCE_ERRORS | {
+                errno.EAGAIN,
+                errno.EWOULDBLOCK,
+                errno.ECONNABORTED,
+                errno.EINTR,
+            }:
+                raise
+            return False
+        connection.close()
+        return True
 
     def _accept_done(self, task: asyncio.Task) -> None:
         if not task.cancelled():
@@ -660,6 +721,7 @@ class ReverseServer:
                 target=target,
                 stage=stage,
                 error_type=type(exc).__name__,
+                errno=exc.errno if isinstance(exc, OSError) else None,
                 reply_code=failure_reply(exc)
                 if negotiated and not reply_started
                 else None,
@@ -754,6 +816,9 @@ class ReverseServer:
             if grace_period and pending:
                 await asyncio.wait(pending, timeout=grace_period)
         finally:
+            if self._accept_reserve_fd is not None:
+                os.close(self._accept_reserve_fd)
+                self._accept_reserve_fd = None
             pending = set(self._sessions) - {initiator}
             for task in pending:
                 task.cancel()

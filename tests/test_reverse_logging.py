@@ -35,7 +35,7 @@ LOG_FIELDS = set(
     "total desired_idle resources business pending slots user_idle user_resources "
     "user_business user_pending user_slots connections max_connections max_resources "
     "max_resources_per_user max_pending_connections queue_timeout queue_limit "
-    "retry_in_ms user_count global_total max_total_connections".split()
+    "retry_in_ms user_count global_total max_total_connections errno rejected".split()
 )
 
 
