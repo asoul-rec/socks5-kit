@@ -95,35 +95,6 @@ class LagMonitor:
         }
 
 
-class CopyRelay:
-    """Same raw sockets/lifecycle, with recv/sendall and 64 KiB Python buffers."""
-
-    def __init__(self, left, right, *, byte_budget, call_budget):
-        self.left, self.right = left, right
-        self.loop = asyncio.get_running_loop()
-        self.byte_budget = byte_budget
-        self.call_budget = call_budget
-
-    async def run(self):
-        async def copy(source, sink):
-            moved = calls = 0
-            while data := await self.loop.sock_recv(source, BLOCK_SIZE):
-                await self.loop.sock_sendall(sink, data)
-                moved += 2 * len(data)
-                calls += 2
-                if moved >= self.byte_budget or calls >= self.call_budget:
-                    moved = calls = 0
-                    await asyncio.sleep(0)
-            sink.shutdown(socket.SHUT_WR)
-
-        async with asyncio.TaskGroup() as tasks:
-            tasks.create_task(copy(self.left, self.right))
-            tasks.create_task(copy(self.right, self.left))
-
-    def close(self):
-        pass  # The server owns sockets; TaskGroup owns both copy coroutines.
-
-
 class Peer:
     """A controlled no-auth SOCKS upstream producing/consuming benchmark bytes."""
 
@@ -227,15 +198,14 @@ async def service(arguments):
         owner = Peer()
         port = owner.port
     else:
-        if arguments.backend == "copy":
-            import socks5_kit.server as server_module
-
-            server_module.SpliceRelay = CopyRelay
         owner = Socks5RewriteServer(
             lambda _t, _c: Target("benchmark.invalid", 1),
             "127.0.0.1",
             arguments.upstream_port,
-            options=ServerOptions(max_connections=256),
+            options=ServerOptions(
+                max_connections=256,
+                relay_backend="recv_send" if arguments.backend == "copy" else "splice",
+            ),
         )
         await owner.start(port=0)
         port = owner.address[1]
@@ -474,7 +444,10 @@ def environment(affinity):
         "payload_validation": (
             "byte counters plus first/last 64 bytes per received chunk"
         ),
-        "baseline_fairness": "same byte/call budgets; 64 KiB recv/sendall",
+        "baseline_fairness": (
+            "production recv_send: 64 KiB chunks, yield after 256 KiB payload; "
+            "splice: configured byte/call budgets"
+        ),
         "started_at": datetime.now(ZoneInfo("America/Chicago")).isoformat(),
         "loadavg_before": os.getloadavg(),
     }

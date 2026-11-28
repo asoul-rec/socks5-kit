@@ -9,8 +9,8 @@ from typing import Self
 
 from .._credentials import validate_credentials
 from .._io import read_address, read_exact
-from .._linux.splice import SpliceRelay, ensure_supported
 from .._logging import failure_level, log_event
+from .._relay import Relay, ensure_supported
 from ..client import Socks5Client, TcpTunnel
 from ..errors import ProtocolError
 from ..models import AddressType, Target
@@ -195,7 +195,7 @@ class ReverseAgent:
         async with self._lock:
             if self._state != "new":
                 raise RuntimeError("agent can only be started once")
-            ensure_supported(loop)
+            ensure_supported(loop, self._options.relay_backend)
             self._loop = loop
             self._state = "running"
             self._manager_task = loop.create_task(self._maintain_pool())
@@ -314,7 +314,7 @@ class ReverseAgent:
         assert task is not None
         carrier: TcpTunnel | None = None
         destination: TcpTunnel | None = None
-        relay: SpliceRelay | None = None
+        relay: Relay | None = None
         request_started = reply_started = busy = False
         loop = self._check_loop()
         resource_id = next(_resource_ids)
@@ -415,6 +415,7 @@ class ReverseAgent:
                 **credentials,
                 byte_budget=self._options.splice_byte_budget,
                 call_budget=self._options.splice_call_budget,
+                relay_backend=self._options.relay_backend,
             )
             self._log_event(
                 logging.INFO,
@@ -474,7 +475,7 @@ class ReverseAgent:
                     pass
         finally:
             if relay is not None:
-                relay.close()
+                await relay.aclose()
             if destination is not None:
                 destination.close()
             if carrier is not None:

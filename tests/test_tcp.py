@@ -58,7 +58,9 @@ class Service:
         finally:
             writer.close()
             try:
-                await writer.wait_closed()
+                # The close waiter is shared by StreamWriter callers. Cancelling
+                # this handler must not cancel it for Service.__aexit__ as well.
+                await asyncio.shield(writer.wait_closed())
             except ConnectionError:
                 pass
             self.writers.discard(writer)
@@ -428,6 +430,7 @@ def test_pipe_allocation_failure_before_success_reply_has_no_fd_leak(monkeypatch
                 lambda _t, _c: Target("rewritten.example", 80),
                 "127.0.0.1",
                 proxy.port,
+                options=ServerOptions(relay_backend="splice"),
             )
             async with server:
                 await server.start(port=0)

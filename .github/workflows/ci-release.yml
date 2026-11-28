@@ -39,9 +39,39 @@ jobs:
       - name: Test installed wheel
         run: uv run --no-sync python -X dev -m pytest -q -W error --log-level=DEBUG
 
+  portable:
+    name: ${{ matrix.os }} / Python 3.14
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+        with:
+          version: "0.12.23"
+          python-version: "3.14"
+          enable-cache: true
+      - name: Install dependencies and wheel
+        run: |
+          uv sync --locked --dev
+          uv build --wheel --no-sources --clear
+          uv pip install --reinstall dist/*.whl
+      - name: Test portable TCP forwarding
+        run: >-
+          uv run --no-sync python -X dev -m pytest -q -W error --log-level=DEBUG
+          tests/test_relay_backends.py tests/test_reverse_options.py
+
   release:
     name: Publish wheel
-    needs: test
+    needs: [test, portable]
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

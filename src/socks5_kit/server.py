@@ -1,4 +1,4 @@
-"""Embeddable SOCKS5 TCP target rewriting and Linux splice relay."""
+"""Embeddable SOCKS5 TCP target rewriting with selectable forwarding."""
 
 import asyncio
 import errno
@@ -13,8 +13,8 @@ import time
 from typing import Self
 
 from ._io import negotiate_server, read_request
-from ._linux.splice import SpliceRelay, ensure_supported
 from ._logging import failure_level, log_event
+from ._relay import Relay, create_relay, ensure_supported
 from .client import Socks5Client, TcpTunnel
 from .errors import ProtocolError, RejectTarget, UpstreamRejected
 from .models import AddressType, RewriteCallback, RewriteContext, ServerOptions, Target
@@ -107,7 +107,7 @@ class Socks5RewriteServer:
         async with self._lock:
             if self._state != "new":
                 raise RuntimeError("server can only be started once")
-            ensure_supported(loop)
+            ensure_supported(loop, self._options.relay_backend)
             self._loop = loop
             addresses = await loop.getaddrinfo(
                 host, port, type=socket.SOCK_STREAM, flags=socket.AI_PASSIVE
@@ -195,7 +195,7 @@ class Socks5RewriteServer:
     ) -> None:
         negotiated = reply_started = False
         tunnel: TcpTunnel | None = None
-        relay: SpliceRelay | None = None
+        relay: Relay | None = None
         started = time.monotonic()
         stage = "handshake"
         target = rewritten = None
@@ -266,9 +266,10 @@ class Socks5RewriteServer:
             stage = "upstream_connect"
             tunnel = await self._client.connect(rewritten)
             stage = "relay_setup"
-            relay = SpliceRelay(
+            relay = create_relay(
                 connection,
                 tunnel.socket,
+                backend=self._options.relay_backend,
                 byte_budget=self._options.splice_byte_budget,
                 call_budget=self._options.splice_call_budget,
             )
@@ -323,7 +324,7 @@ class Socks5RewriteServer:
                 await self._send_failure(connection, self._failure_reply(exc))
         finally:
             if relay is not None:
-                relay.close()
+                await relay.aclose()
             if tunnel is not None:
                 tunnel.close()
             connection.close()

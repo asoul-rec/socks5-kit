@@ -1,0 +1,1428 @@
+{
+  "experiments": [
+    {
+      "environment": {
+        "python": "3.14.8 (main, Oct  3 2026, 01:04:31) [Clang 22.1.3 ]",
+        "platform": "Linux-6.12.111+deb13-cloud-amd64-x86_64-with-glibc2.41",
+        "cpu": "Intel(R) N100",
+        "available_cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "loop": "_UnixSelectorEventLoop",
+        "copy_block_bytes": 65536,
+        "pipe_capacity_bytes": 65536,
+        "default_socket_buffers_bytes": {
+          "send": 16384,
+          "receive": 131072
+        },
+        "splice_byte_budget": 262144,
+        "splice_call_budget": 8,
+        "lag_timer_ms": 5,
+        "payload_validation": "byte counters plus first/last 64 bytes per received chunk",
+        "baseline_fairness": "production recv_send: 64 KiB chunks, yield after 256 KiB payload; splice: configured byte/call budgets",
+        "started_at": "2026-11-28T09:12:23.533447-06:00",
+        "loadavg_before": [
+          1.59228515625,
+          1.07275390625,
+          0.46240234375
+        ],
+        "cpu_assignments": {
+          "relay": 0,
+          "peer": 1,
+          "driver": 2
+        }
+      },
+      "config": {
+        "seconds": 5.0,
+        "warmup_seconds": 0.25,
+        "repeats": 3,
+        "concurrency": [
+          1
+        ],
+        "directions": [
+          "upload"
+        ],
+        "seed": 20261007
+      },
+      "samples": [
+        {
+          "wall_seconds": 5.001308097504079,
+          "cpu_seconds": 4.795864,
+          "user_seconds": 1.775378,
+          "system_seconds": 3.020486,
+          "voluntary_switches": 876,
+          "involuntary_switches": 315,
+          "max_rss_kib": 26736,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 1000,
+          "lag_p50_ms": 0.06149802356958389,
+          "lag_p99_ms": 1.5995167195796967,
+          "lag_max_ms": 3.6035841330885887,
+          "upload_bytes": 12161449984,
+          "download_bytes": 0,
+          "driver_cpu_seconds": 4.9622090000000005,
+          "backend": "splice",
+          "direction": "upload",
+          "connections": 1,
+          "repetition": 2,
+          "peer_cpu_seconds": 4.8735550000000005,
+          "gbit_per_second": 19.453230629913346,
+          "mib_per_second": 2319.0058028594667,
+          "relay_cpu_percent": 95.8921927324052,
+          "relay_cpu_seconds_per_gib": 0.4234297526849851
+        },
+        {
+          "wall_seconds": 5.007172401994467,
+          "cpu_seconds": 4.985714,
+          "user_seconds": 0.8878760000000001,
+          "system_seconds": 4.097837999999999,
+          "voluntary_switches": 31,
+          "involuntary_switches": 195,
+          "max_rss_kib": 26708,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 1000,
+          "lag_p50_ms": 0.5499264225363731,
+          "lag_p99_ms": 1.6768444329500198,
+          "lag_max_ms": 5.988787859678268,
+          "upload_bytes": 3798728704,
+          "download_bytes": 0,
+          "driver_cpu_seconds": 3.369384,
+          "backend": "copy",
+          "direction": "upload",
+          "connections": 1,
+          "repetition": 2,
+          "peer_cpu_seconds": 4.609797,
+          "gbit_per_second": 6.069259692335551,
+          "mib_per_second": 723.5121360225143,
+          "relay_cpu_percent": 99.57144671140303,
+          "relay_cpu_seconds_per_gib": 1.4092529531433302
+        },
+        {
+          "wall_seconds": 5.000270984135568,
+          "cpu_seconds": 4.778511000000001,
+          "user_seconds": 1.7628510000000002,
+          "system_seconds": 3.01566,
+          "voluntary_switches": 649,
+          "involuntary_switches": 218,
+          "max_rss_kib": 26756,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 1000,
+          "lag_p50_ms": 0.09687058627605438,
+          "lag_p99_ms": 2.9550306499004364,
+          "lag_max_ms": 3.8878917694091797,
+          "upload_bytes": 6876233728,
+          "download_bytes": 0,
+          "driver_cpu_seconds": 4.943683,
+          "backend": "splice",
+          "direction": "upload",
+          "connections": 1,
+          "repetition": 0,
+          "peer_cpu_seconds": 4.905982999999998,
+          "gbit_per_second": 11.001377725033425,
+          "mib_per_second": 1311.4664226810246,
+          "relay_cpu_percent": 95.56504067801228,
+          "relay_cpu_seconds_per_gib": 0.7461769509449788
+        },
+        {
+          "wall_seconds": 5.000309475697577,
+          "cpu_seconds": 0,
+          "upload_bytes": 10166599680,
+          "download_bytes": 0,
+          "driver_cpu_seconds": 4.994956000000002,
+          "backend": "direct",
+          "direction": "upload",
+          "connections": 1,
+          "repetition": 2,
+          "peer_cpu_seconds": 4.9921869999999995,
+          "gbit_per_second": 16.265552729344524,
+          "mib_per_second": 1939.0049850159314,
+          "relay_cpu_percent": 0.0,
+          "relay_cpu_seconds_per_gib": 0.0
+        },
+        {
+          "wall_seconds": 5.004016639664769,
+          "cpu_seconds": 4.669636,
+          "user_seconds": 2.051888,
+          "system_seconds": 2.617748,
+          "voluntary_switches": 715,
+          "involuntary_switches": 171,
+          "max_rss_kib": 26736,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 995,
+          "lag_p50_ms": 0.09834486991167068,
+          "lag_p99_ms": 3.4789107739925385,
+          "lag_max_ms": 8.459409698843956,
+          "upload_bytes": 6273892352,
+          "download_bytes": 0,
+          "driver_cpu_seconds": 4.885632000000001,
+          "backend": "splice",
+          "direction": "upload",
+          "connections": 1,
+          "repetition": 1,
+          "peer_cpu_seconds": 4.823562000000001,
+          "gbit_per_second": 10.030170247268087,
+          "mib_per_second": 1195.6894692502126,
+          "relay_cpu_percent": 93.3177552405747,
+          "relay_cpu_seconds_per_gib": 0.7991822611456983
+        },
+        {
+          "wall_seconds": 5.012165997177362,
+          "cpu_seconds": 4.962558,
+          "user_seconds": 0.9412850000000001,
+          "system_seconds": 4.021273,
+          "voluntary_switches": 22,
+          "involuntary_switches": 134,
+          "max_rss_kib": 26652,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 973,
+          "lag_p50_ms": 0.5295118317008018,
+          "lag_p99_ms": 7.248612120747566,
+          "lag_max_ms": 52.45894752442837,
+          "upload_bytes": 3269656576,
+          "download_bytes": 0,
+          "driver_cpu_seconds": 3.3472340000000003,
+          "backend": "copy",
+          "direction": "upload",
+          "connections": 1,
+          "repetition": 0,
+          "peer_cpu_seconds": 4.72972,
+          "gbit_per_second": 5.2187522565554785,
+          "mib_per_second": 622.123748845515,
+          "relay_cpu_percent": 99.01024831968255,
+          "relay_cpu_seconds_per_gib": 1.6296837159407507
+        },
+        {
+          "wall_seconds": 5.0006528263911605,
+          "cpu_seconds": 0,
+          "upload_bytes": 8608808960,
+          "download_bytes": 0,
+          "driver_cpu_seconds": 4.975325999999999,
+          "backend": "direct",
+          "direction": "upload",
+          "connections": 1,
+          "repetition": 0,
+          "peer_cpu_seconds": 4.931607000000003,
+          "gbit_per_second": 13.772296152320978,
+          "mib_per_second": 1641.785639801142,
+          "relay_cpu_percent": 0.0,
+          "relay_cpu_seconds_per_gib": 0.0
+        },
+        {
+          "wall_seconds": 5.006782343611121,
+          "cpu_seconds": 4.9729090000000005,
+          "user_seconds": 0.956963,
+          "system_seconds": 4.0159460000000005,
+          "voluntary_switches": 21,
+          "involuntary_switches": 200,
+          "max_rss_kib": 26976,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 1001,
+          "lag_p50_ms": 0.46632904559373856,
+          "lag_p99_ms": 2.036374993622303,
+          "lag_max_ms": 4.586094990372658,
+          "upload_bytes": 3932815360,
+          "download_bytes": 0,
+          "driver_cpu_seconds": 3.3863650000000014,
+          "backend": "copy",
+          "direction": "upload",
+          "connections": 1,
+          "repetition": 1,
+          "peer_cpu_seconds": 4.522858999999997,
+          "gbit_per_second": 6.283980552928886,
+          "mib_per_second": 749.1088572655781,
+          "relay_cpu_percent": 99.32345084554464,
+          "relay_cpu_seconds_per_gib": 1.3577093993667724
+        },
+        {
+          "wall_seconds": 5.00069058034569,
+          "cpu_seconds": 0,
+          "upload_bytes": 9999220736,
+          "download_bytes": 0,
+          "driver_cpu_seconds": 4.983308999999998,
+          "backend": "direct",
+          "direction": "upload",
+          "connections": 1,
+          "repetition": 1,
+          "peer_cpu_seconds": 4.97954,
+          "gbit_per_second": 15.996543797850846,
+          "mib_per_second": 1906.9366214097554,
+          "relay_cpu_percent": 0.0,
+          "relay_cpu_seconds_per_gib": 0.0
+        }
+      ],
+      "experiment_name": "followup-upload",
+      "summary": [
+        {
+          "direction": "upload",
+          "connections": 1,
+          "backend": "copy",
+          "repeats": 3,
+          "gbit_per_second": {
+            "median": 6.069259692335551,
+            "min": 5.2187522565554785,
+            "max": 6.283980552928886
+          },
+          "mib_per_second": {
+            "median": 723.5121360225143,
+            "min": 622.123748845515,
+            "max": 749.1088572655781
+          },
+          "relay_cpu_seconds_per_gib": {
+            "median": 1.4092529531433302,
+            "min": 1.3577093993667724,
+            "max": 1.6296837159407507
+          },
+          "relay_cpu_percent": {
+            "median": 99.32345084554464,
+            "min": 99.01024831968255,
+            "max": 99.57144671140303
+          },
+          "lag_p99_ms": {
+            "median": 2.036374993622303,
+            "min": 1.6768444329500198,
+            "max": 7.248612120747566
+          },
+          "lag_max_ms": {
+            "median": 5.988787859678268,
+            "min": 4.586094990372658,
+            "max": 52.45894752442837
+          },
+          "driver_cpu_seconds": {
+            "median": 3.369384,
+            "min": 3.3472340000000003,
+            "max": 3.3863650000000014
+          },
+          "peer_cpu_seconds": {
+            "median": 4.609797,
+            "min": 4.522858999999997,
+            "max": 4.72972
+          },
+          "max_rss_kib": {
+            "median": 26708,
+            "min": 26652,
+            "max": 26976
+          },
+          "wall_seconds": {
+            "median": 5.007172401994467,
+            "min": 5.006782343611121,
+            "max": 5.012165997177362
+          }
+        },
+        {
+          "direction": "upload",
+          "connections": 1,
+          "backend": "direct",
+          "repeats": 3,
+          "gbit_per_second": {
+            "median": 15.996543797850846,
+            "min": 13.772296152320978,
+            "max": 16.265552729344524
+          },
+          "mib_per_second": {
+            "median": 1906.9366214097554,
+            "min": 1641.785639801142,
+            "max": 1939.0049850159314
+          },
+          "relay_cpu_seconds_per_gib": {
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "relay_cpu_percent": {
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "lag_p99_ms": null,
+          "lag_max_ms": null,
+          "driver_cpu_seconds": {
+            "median": 4.983308999999998,
+            "min": 4.975325999999999,
+            "max": 4.994956000000002
+          },
+          "peer_cpu_seconds": {
+            "median": 4.97954,
+            "min": 4.931607000000003,
+            "max": 4.9921869999999995
+          },
+          "max_rss_kib": null,
+          "wall_seconds": {
+            "median": 5.0006528263911605,
+            "min": 5.000309475697577,
+            "max": 5.00069058034569
+          }
+        },
+        {
+          "direction": "upload",
+          "connections": 1,
+          "backend": "splice",
+          "repeats": 3,
+          "gbit_per_second": {
+            "median": 11.001377725033425,
+            "min": 10.030170247268087,
+            "max": 19.453230629913346
+          },
+          "mib_per_second": {
+            "median": 1311.4664226810246,
+            "min": 1195.6894692502126,
+            "max": 2319.0058028594667
+          },
+          "relay_cpu_seconds_per_gib": {
+            "median": 0.7461769509449788,
+            "min": 0.4234297526849851,
+            "max": 0.7991822611456983
+          },
+          "relay_cpu_percent": {
+            "median": 95.56504067801228,
+            "min": 93.3177552405747,
+            "max": 95.8921927324052
+          },
+          "lag_p99_ms": {
+            "median": 2.9550306499004364,
+            "min": 1.5995167195796967,
+            "max": 3.4789107739925385
+          },
+          "lag_max_ms": {
+            "median": 3.8878917694091797,
+            "min": 3.6035841330885887,
+            "max": 8.459409698843956
+          },
+          "driver_cpu_seconds": {
+            "median": 4.943683,
+            "min": 4.885632000000001,
+            "max": 4.9622090000000005
+          },
+          "peer_cpu_seconds": {
+            "median": 4.8735550000000005,
+            "min": 4.823562000000001,
+            "max": 4.905982999999998
+          },
+          "max_rss_kib": {
+            "median": 26736,
+            "min": 26736,
+            "max": 26756
+          },
+          "wall_seconds": {
+            "median": 5.001308097504079,
+            "min": 5.000270984135568,
+            "max": 5.004016639664769
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "python": "3.14.8 (main, Oct  3 2026, 01:04:31) [Clang 22.1.3 ]",
+        "platform": "Linux-6.12.111+deb13-cloud-amd64-x86_64-with-glibc2.41",
+        "cpu": "Intel(R) N100",
+        "available_cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "loop": "_UnixSelectorEventLoop",
+        "copy_block_bytes": 65536,
+        "pipe_capacity_bytes": 65536,
+        "default_socket_buffers_bytes": {
+          "send": 16384,
+          "receive": 131072
+        },
+        "splice_byte_budget": 262144,
+        "splice_call_budget": 8,
+        "lag_timer_ms": 5,
+        "payload_validation": "byte counters plus first/last 64 bytes per received chunk",
+        "baseline_fairness": "production recv_send: 64 KiB chunks, yield after 256 KiB payload; splice: configured byte/call budgets",
+        "started_at": "2026-11-28T09:13:29.420063-06:00",
+        "loadavg_before": [
+          1.73046875,
+          1.27197265625,
+          0.57666015625
+        ],
+        "cpu_assignments": {
+          "relay": 0,
+          "peer": 1,
+          "driver": 2
+        }
+      },
+      "config": {
+        "seconds": 5.0,
+        "warmup_seconds": 0.25,
+        "repeats": 3,
+        "concurrency": [
+          32
+        ],
+        "directions": [
+          "duplex"
+        ],
+        "seed": 20261007
+      },
+      "samples": [
+        {
+          "wall_seconds": 5.339818626642227,
+          "cpu_seconds": 3.194865,
+          "user_seconds": 1.4849679999999998,
+          "system_seconds": 1.709897,
+          "voluntary_switches": 4728,
+          "involuntary_switches": 141,
+          "max_rss_kib": 27008,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 1066,
+          "lag_p50_ms": 0.18209079280495644,
+          "lag_p99_ms": 1.3509541749954224,
+          "lag_max_ms": 5.584918893873692,
+          "upload_bytes": 3804626944,
+          "download_bytes": 2863136768,
+          "driver_cpu_seconds": 3.6038609999999998,
+          "backend": "splice",
+          "direction": "duplex",
+          "connections": 32,
+          "repetition": 2,
+          "peer_cpu_seconds": 3.2739759999999998,
+          "gbit_per_second": 9.98949841289693,
+          "mib_per_second": 1190.8410087701,
+          "relay_cpu_percent": 59.83096474587543,
+          "relay_cpu_seconds_per_gib": 0.5144843639794775
+        },
+        {
+          "wall_seconds": 5.408375792205334,
+          "cpu_seconds": 5.231627,
+          "user_seconds": 1.6369080000000003,
+          "system_seconds": 3.5947189999999996,
+          "voluntary_switches": 39,
+          "involuntary_switches": 314,
+          "max_rss_kib": 53872,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 432,
+          "lag_p50_ms": 9.406604338437319,
+          "lag_p99_ms": 22.768842056393623,
+          "lag_max_ms": 52.54587437957525,
+          "upload_bytes": 843907072,
+          "download_bytes": 969408512,
+          "driver_cpu_seconds": 4.562989000000001,
+          "backend": "copy",
+          "direction": "duplex",
+          "connections": 32,
+          "repetition": 2,
+          "peer_cpu_seconds": 3.922160999999999,
+          "gbit_per_second": 2.682233119397345,
+          "mib_per_second": 319.7471045729333,
+          "relay_cpu_percent": 96.73194321185913,
+          "relay_cpu_seconds_per_gib": 3.097870424229282
+        },
+        {
+          "wall_seconds": 5.4164411667734385,
+          "cpu_seconds": 4.175609999999999,
+          "user_seconds": 1.9429379999999998,
+          "system_seconds": 2.232672,
+          "voluntary_switches": 2071,
+          "involuntary_switches": 192,
+          "max_rss_kib": 53872,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 1047,
+          "lag_p50_ms": 0.5071358755230904,
+          "lag_p99_ms": 7.311787456274033,
+          "lag_max_ms": 15.432161279022694,
+          "upload_bytes": 1427767296,
+          "download_bytes": 1858404352,
+          "driver_cpu_seconds": 4.944344999999999,
+          "backend": "splice",
+          "direction": "duplex",
+          "connections": 32,
+          "repetition": 0,
+          "peer_cpu_seconds": 4.618034,
+          "gbit_per_second": 4.853624801699918,
+          "mib_per_second": 578.5971643566987,
+          "relay_cpu_percent": 77.09139398789779,
+          "relay_cpu_seconds_per_gib": 1.364361810023333
+        },
+        {
+          "wall_seconds": 5.249411531724036,
+          "cpu_seconds": 0,
+          "upload_bytes": 2574712832,
+          "download_bytes": 2419326976,
+          "driver_cpu_seconds": 4.9933,
+          "backend": "direct",
+          "direction": "duplex",
+          "connections": 32,
+          "repetition": 2,
+          "peer_cpu_seconds": 4.3024189999999995,
+          "gbit_per_second": 7.610818512237824,
+          "mib_per_second": 907.2802677438049,
+          "relay_cpu_percent": 0.0,
+          "relay_cpu_seconds_per_gib": 0.0
+        },
+        {
+          "wall_seconds": 5.521089634858072,
+          "cpu_seconds": 3.91399,
+          "user_seconds": 1.9011970000000002,
+          "system_seconds": 2.012793,
+          "voluntary_switches": 2719,
+          "involuntary_switches": 181,
+          "max_rss_kib": 60612,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 1083,
+          "lag_p50_ms": 0.4135146737098694,
+          "lag_p99_ms": 8.204354904592037,
+          "lag_max_ms": 12.409822084009647,
+          "upload_bytes": 1588264960,
+          "download_bytes": 1697054720,
+          "driver_cpu_seconds": 4.915898,
+          "backend": "splice",
+          "direction": "duplex",
+          "connections": 32,
+          "repetition": 1,
+          "peer_cpu_seconds": 4.442962999999999,
+          "gbit_per_second": 4.760393179285095,
+          "mib_per_second": 567.483088884961,
+          "relay_cpu_percent": 70.89162210460319,
+          "relay_cpu_seconds_per_gib": 1.279210296429284
+        },
+        {
+          "wall_seconds": 5.568207330070436,
+          "cpu_seconds": 5.373187000000001,
+          "user_seconds": 1.5643949999999998,
+          "system_seconds": 3.8087920000000004,
+          "voluntary_switches": 62,
+          "involuntary_switches": 278,
+          "max_rss_kib": 60612,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 370,
+          "lag_p50_ms": 11.94166298955679,
+          "lag_p99_ms": 44.5635411888361,
+          "lag_max_ms": 90.53029119968414,
+          "upload_bytes": 994443264,
+          "download_bytes": 918552576,
+          "driver_cpu_seconds": 4.900252999999999,
+          "backend": "copy",
+          "direction": "duplex",
+          "connections": 32,
+          "repetition": 0,
+          "peer_cpu_seconds": 4.361153999999999,
+          "gbit_per_second": 2.7484548999015828,
+          "mib_per_second": 327.64135597963127,
+          "relay_cpu_percent": 96.49761011919848,
+          "relay_cpu_seconds_per_gib": 3.0159059886262423
+        },
+        {
+          "wall_seconds": 5.266106748022139,
+          "cpu_seconds": 0,
+          "upload_bytes": 2534735872,
+          "download_bytes": 2024210432,
+          "driver_cpu_seconds": 5.0801510000000025,
+          "backend": "direct",
+          "direction": "duplex",
+          "connections": 32,
+          "repetition": 0,
+          "peer_cpu_seconds": 4.264033000000001,
+          "gbit_per_second": 6.925718026072698,
+          "mib_per_second": 825.6099255171654,
+          "relay_cpu_percent": 0.0,
+          "relay_cpu_seconds_per_gib": 0.0
+        },
+        {
+          "wall_seconds": 5.2713747611269355,
+          "cpu_seconds": 5.233644999999999,
+          "user_seconds": 1.606131,
+          "system_seconds": 3.627514,
+          "voluntary_switches": 8,
+          "involuntary_switches": 258,
+          "max_rss_kib": 62760,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 350,
+          "lag_p50_ms": 10.488645639270544,
+          "lag_p99_ms": 47.72323835641146,
+          "lag_max_ms": 102.70020738244057,
+          "upload_bytes": 852688896,
+          "download_bytes": 800587776,
+          "driver_cpu_seconds": 4.911652999999998,
+          "backend": "copy",
+          "direction": "duplex",
+          "connections": 32,
+          "repetition": 1,
+          "peer_cpu_seconds": 4.266923999999996,
+          "gbit_per_second": 2.5090633801138527,
+          "mib_per_second": 299.10366298125416,
+          "relay_cpu_percent": 99.28425196771875,
+          "relay_cpu_seconds_per_gib": 3.399058139295199
+        },
+        {
+          "wall_seconds": 5.211903982795775,
+          "cpu_seconds": 0,
+          "upload_bytes": 2615148544,
+          "download_bytes": 2416574464,
+          "driver_cpu_seconds": 5.069027999999999,
+          "backend": "direct",
+          "direction": "duplex",
+          "connections": 32,
+          "repetition": 1,
+          "peer_cpu_seconds": 4.276985999999997,
+          "gbit_per_second": 7.723431628225627,
+          "mib_per_second": 920.7047972948106,
+          "relay_cpu_percent": 0.0,
+          "relay_cpu_seconds_per_gib": 0.0
+        }
+      ],
+      "experiment_name": "followup-duplex",
+      "summary": [
+        {
+          "direction": "duplex",
+          "connections": 32,
+          "backend": "copy",
+          "repeats": 3,
+          "gbit_per_second": {
+            "median": 2.682233119397345,
+            "min": 2.5090633801138527,
+            "max": 2.7484548999015828
+          },
+          "mib_per_second": {
+            "median": 319.7471045729333,
+            "min": 299.10366298125416,
+            "max": 327.64135597963127
+          },
+          "relay_cpu_seconds_per_gib": {
+            "median": 3.097870424229282,
+            "min": 3.0159059886262423,
+            "max": 3.399058139295199
+          },
+          "relay_cpu_percent": {
+            "median": 96.73194321185913,
+            "min": 96.49761011919848,
+            "max": 99.28425196771875
+          },
+          "lag_p99_ms": {
+            "median": 44.5635411888361,
+            "min": 22.768842056393623,
+            "max": 47.72323835641146
+          },
+          "lag_max_ms": {
+            "median": 90.53029119968414,
+            "min": 52.54587437957525,
+            "max": 102.70020738244057
+          },
+          "driver_cpu_seconds": {
+            "median": 4.900252999999999,
+            "min": 4.562989000000001,
+            "max": 4.911652999999998
+          },
+          "peer_cpu_seconds": {
+            "median": 4.266923999999996,
+            "min": 3.922160999999999,
+            "max": 4.361153999999999
+          },
+          "max_rss_kib": {
+            "median": 60612,
+            "min": 53872,
+            "max": 62760
+          },
+          "wall_seconds": {
+            "median": 5.408375792205334,
+            "min": 5.2713747611269355,
+            "max": 5.568207330070436
+          }
+        },
+        {
+          "direction": "duplex",
+          "connections": 32,
+          "backend": "direct",
+          "repeats": 3,
+          "gbit_per_second": {
+            "median": 7.610818512237824,
+            "min": 6.925718026072698,
+            "max": 7.723431628225627
+          },
+          "mib_per_second": {
+            "median": 907.2802677438049,
+            "min": 825.6099255171654,
+            "max": 920.7047972948106
+          },
+          "relay_cpu_seconds_per_gib": {
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "relay_cpu_percent": {
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "lag_p99_ms": null,
+          "lag_max_ms": null,
+          "driver_cpu_seconds": {
+            "median": 5.069027999999999,
+            "min": 4.9933,
+            "max": 5.0801510000000025
+          },
+          "peer_cpu_seconds": {
+            "median": 4.276985999999997,
+            "min": 4.264033000000001,
+            "max": 4.3024189999999995
+          },
+          "max_rss_kib": null,
+          "wall_seconds": {
+            "median": 5.249411531724036,
+            "min": 5.211903982795775,
+            "max": 5.266106748022139
+          }
+        },
+        {
+          "direction": "duplex",
+          "connections": 32,
+          "backend": "splice",
+          "repeats": 3,
+          "gbit_per_second": {
+            "median": 4.853624801699918,
+            "min": 4.760393179285095,
+            "max": 9.98949841289693
+          },
+          "mib_per_second": {
+            "median": 578.5971643566987,
+            "min": 567.483088884961,
+            "max": 1190.8410087701
+          },
+          "relay_cpu_seconds_per_gib": {
+            "median": 1.279210296429284,
+            "min": 0.5144843639794775,
+            "max": 1.364361810023333
+          },
+          "relay_cpu_percent": {
+            "median": 70.89162210460319,
+            "min": 59.83096474587543,
+            "max": 77.09139398789779
+          },
+          "lag_p99_ms": {
+            "median": 7.311787456274033,
+            "min": 1.3509541749954224,
+            "max": 8.204354904592037
+          },
+          "lag_max_ms": {
+            "median": 12.409822084009647,
+            "min": 5.584918893873692,
+            "max": 15.432161279022694
+          },
+          "driver_cpu_seconds": {
+            "median": 4.915898,
+            "min": 3.6038609999999998,
+            "max": 4.944344999999999
+          },
+          "peer_cpu_seconds": {
+            "median": 4.442962999999999,
+            "min": 3.2739759999999998,
+            "max": 4.618034
+          },
+          "max_rss_kib": {
+            "median": 53872,
+            "min": 27008,
+            "max": 60612
+          },
+          "wall_seconds": {
+            "median": 5.4164411667734385,
+            "min": 5.339818626642227,
+            "max": 5.521089634858072
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "python": "3.14.8 (main, Oct  3 2026, 01:04:31) [Clang 22.1.3 ]",
+        "platform": "Linux-6.12.111+deb13-cloud-amd64-x86_64-with-glibc2.41",
+        "cpu": "Intel(R) N100",
+        "available_cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "loop": "_UnixSelectorEventLoop",
+        "copy_block_bytes": 65536,
+        "pipe_capacity_bytes": 65536,
+        "default_socket_buffers_bytes": {
+          "send": 16384,
+          "receive": 131072
+        },
+        "splice_byte_budget": 262144,
+        "splice_call_budget": 8,
+        "lag_timer_ms": 5,
+        "payload_validation": "byte counters plus first/last 64 bytes per received chunk",
+        "baseline_fairness": "production recv_send: 64 KiB chunks, yield after 256 KiB payload; splice: configured byte/call budgets",
+        "started_at": "2026-11-28T09:14:56.997069-06:00",
+        "loadavg_before": [
+          1.20458984375,
+          1.28564453125,
+          0.64990234375
+        ],
+        "experiment": "copy=production recv_send at 256 KiB payload; copy128=same production class with yield threshold changed only to 128 KiB",
+        "cpu_assignments": {
+          "relay": 0,
+          "peer": 1,
+          "driver": 2
+        }
+      },
+      "config": {
+        "seconds": 5.0,
+        "warmup_seconds": 0.25,
+        "repeats": 3,
+        "concurrency": [
+          32
+        ],
+        "directions": [
+          "download"
+        ],
+        "seed": 20261007
+      },
+      "samples": [
+        {
+          "wall_seconds": 5.167973879724741,
+          "cpu_seconds": 5.151565000000001,
+          "user_seconds": 0.7786199999999999,
+          "system_seconds": 4.3729450000000005,
+          "voluntary_switches": 3,
+          "involuntary_switches": 230,
+          "max_rss_kib": 31296,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 693,
+          "lag_p50_ms": 3.8801878690719604,
+          "lag_p99_ms": 25.295613333582878,
+          "lag_max_ms": 61.894822865724564,
+          "upload_bytes": 0,
+          "download_bytes": 5856559104,
+          "driver_cpu_seconds": 5.1338479999999995,
+          "backend": "copy",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 1,
+          "peer_cpu_seconds": 3.004249,
+          "gbit_per_second": 9.065926787249063,
+          "mib_per_second": 1080.7426914273576,
+          "relay_cpu_percent": 99.68248911262658,
+          "relay_cpu_seconds_per_gib": 0.9444881715232085
+        },
+        {
+          "wall_seconds": 5.313140930607915,
+          "cpu_seconds": 5.145759,
+          "user_seconds": 0.8862960000000001,
+          "system_seconds": 4.259463,
+          "voluntary_switches": 52,
+          "involuntary_switches": 197,
+          "max_rss_kib": 60796,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 264,
+          "lag_p50_ms": 16.44263556227088,
+          "lag_p99_ms": 47.87509050220251,
+          "lag_max_ms": 60.1195152848959,
+          "upload_bytes": 0,
+          "download_bytes": 2364866560,
+          "driver_cpu_seconds": 5.21689,
+          "backend": "copy",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 2,
+          "peer_cpu_seconds": 3.2695989999999995,
+          "gbit_per_second": 3.5607812266021237,
+          "mib_per_second": 424.4782002689986,
+          "relay_cpu_percent": 96.84966138120556,
+          "relay_cpu_seconds_per_gib": 2.3363756534848275
+        },
+        {
+          "wall_seconds": 5.096152341924608,
+          "cpu_seconds": 5.074631,
+          "user_seconds": 0.961902,
+          "system_seconds": 4.112729,
+          "voluntary_switches": 4,
+          "involuntary_switches": 160,
+          "max_rss_kib": 61008,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 450,
+          "lag_p50_ms": 8.152959402650595,
+          "lag_p99_ms": 23.303273133933544,
+          "lag_max_ms": 38.28697558492422,
+          "upload_bytes": 0,
+          "download_bytes": 2420113408,
+          "driver_cpu_seconds": 5.071184999999998,
+          "backend": "copy128",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 2,
+          "peer_cpu_seconds": 2.7875619999999994,
+          "gbit_per_second": 3.799122546773823,
+          "mib_per_second": 452.8906997172622,
+          "relay_cpu_percent": 99.57769429795971,
+          "relay_cpu_seconds_per_gib": 2.251482731369151
+        },
+        {
+          "wall_seconds": 5.211571575142443,
+          "cpu_seconds": 0,
+          "upload_bytes": 0,
+          "download_bytes": 4031578112,
+          "driver_cpu_seconds": 4.979373000000002,
+          "backend": "direct",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 0,
+          "peer_cpu_seconds": 3.5484039999999997,
+          "gbit_per_second": 6.188656229885602,
+          "mib_per_second": 737.745312438679,
+          "relay_cpu_percent": 0.0,
+          "relay_cpu_seconds_per_gib": 0.0
+        },
+        {
+          "wall_seconds": 5.18884745799005,
+          "cpu_seconds": 0,
+          "upload_bytes": 0,
+          "download_bytes": 4254990336,
+          "driver_cpu_seconds": 4.894393000000001,
+          "backend": "direct",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 2,
+          "peer_cpu_seconds": 3.4600649999999984,
+          "gbit_per_second": 6.560208786940461,
+          "mib_per_second": 782.0378287959647,
+          "relay_cpu_percent": 0.0,
+          "relay_cpu_seconds_per_gib": 0.0
+        },
+        {
+          "wall_seconds": 5.447132831439376,
+          "cpu_seconds": 5.338080999999999,
+          "user_seconds": 1.0296269999999998,
+          "system_seconds": 4.308453999999999,
+          "voluntary_switches": 29,
+          "involuntary_switches": 182,
+          "max_rss_kib": 63088,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 359,
+          "lag_p50_ms": 12.18945812433958,
+          "lag_p99_ms": 53.98454051464796,
+          "lag_max_ms": 114.67249412089586,
+          "upload_bytes": 0,
+          "download_bytes": 2043805696,
+          "driver_cpu_seconds": 5.341315999999999,
+          "backend": "copy128",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 1,
+          "peer_cpu_seconds": 2.9454210000000014,
+          "gbit_per_second": 3.0016608872891175,
+          "mib_per_second": 357.82586184610335,
+          "relay_cpu_percent": 97.99799573805214,
+          "relay_cpu_seconds_per_gib": 2.804435294811774
+        },
+        {
+          "wall_seconds": 5.136527710594237,
+          "cpu_seconds": 5.106897999999999,
+          "user_seconds": 0.8356040000000001,
+          "system_seconds": 4.271293999999999,
+          "voluntary_switches": 5,
+          "involuntary_switches": 195,
+          "max_rss_kib": 65708,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 217,
+          "lag_p50_ms": 18.99066846817732,
+          "lag_p99_ms": 74.63337853550911,
+          "lag_max_ms": 117.79776122421026,
+          "upload_bytes": 0,
+          "download_bytes": 2251489280,
+          "driver_cpu_seconds": 5.123500000000002,
+          "backend": "copy",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 0,
+          "peer_cpu_seconds": 2.9943740000000005,
+          "gbit_per_second": 3.506632350653907,
+          "mib_per_second": 418.02315123723827,
+          "relay_cpu_percent": 99.42315680429164,
+          "relay_cpu_seconds_per_gib": 2.435494595604715
+        },
+        {
+          "wall_seconds": 5.362383797764778,
+          "cpu_seconds": 2.787683,
+          "user_seconds": 1.4306619999999999,
+          "system_seconds": 1.3570209999999998,
+          "voluntary_switches": 1865,
+          "involuntary_switches": 107,
+          "max_rss_kib": 69560,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 1062,
+          "lag_p50_ms": 0.4441579803824425,
+          "lag_p99_ms": 4.256709478795528,
+          "lag_max_ms": 12.119278311729431,
+          "upload_bytes": 0,
+          "download_bytes": 3123118080,
+          "driver_cpu_seconds": 4.518337000000004,
+          "backend": "splice",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 2,
+          "peer_cpu_seconds": 3.231346000000002,
+          "gbit_per_second": 4.659298099926112,
+          "mib_per_second": 555.4316162974968,
+          "relay_cpu_percent": 51.985891072586035,
+          "relay_cpu_seconds_per_gib": 0.9584177583044801
+        },
+        {
+          "wall_seconds": 5.167587631382048,
+          "cpu_seconds": 0,
+          "upload_bytes": 0,
+          "download_bytes": 3925016576,
+          "driver_cpu_seconds": 4.433510999999996,
+          "backend": "direct",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 1,
+          "peer_cpu_seconds": 3.100154,
+          "gbit_per_second": 6.076361901888478,
+          "mib_per_second": 724.3587853775595,
+          "relay_cpu_percent": 0.0,
+          "relay_cpu_seconds_per_gib": 0.0
+        },
+        {
+          "wall_seconds": 5.556672872975469,
+          "cpu_seconds": 2.7525260000000005,
+          "user_seconds": 1.3525800000000001,
+          "system_seconds": 1.3999460000000001,
+          "voluntary_switches": 2464,
+          "involuntary_switches": 113,
+          "max_rss_kib": 69560,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 1104,
+          "lag_p50_ms": 0.4753465764224529,
+          "lag_p99_ms": 4.099811427295208,
+          "lag_max_ms": 9.472944773733616,
+          "upload_bytes": 0,
+          "download_bytes": 3262382080,
+          "driver_cpu_seconds": 4.352520000000002,
+          "backend": "splice",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 0,
+          "peer_cpu_seconds": 3.246071000000004,
+          "gbit_per_second": 4.696885571027787,
+          "mib_per_second": 559.912392023538,
+          "relay_cpu_percent": 49.53550556101185,
+          "relay_cpu_seconds_per_gib": 0.9059338285255124
+        },
+        {
+          "wall_seconds": 5.654528425075114,
+          "cpu_seconds": 2.612023,
+          "user_seconds": 1.2181330000000001,
+          "system_seconds": 1.3938899999999999,
+          "voluntary_switches": 2377,
+          "involuntary_switches": 89,
+          "max_rss_kib": 69560,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 1128,
+          "lag_p50_ms": 0.4957173950970173,
+          "lag_p99_ms": 2.521962858736515,
+          "lag_max_ms": 7.362066768109798,
+          "upload_bytes": 0,
+          "download_bytes": 3346857984,
+          "driver_cpu_seconds": 4.364785999999999,
+          "backend": "splice",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 1,
+          "peer_cpu_seconds": 3.0251710000000003,
+          "gbit_per_second": 4.735118803765555,
+          "mib_per_second": 564.470148535437,
+          "relay_cpu_percent": 46.19347191565851,
+          "relay_cpu_seconds_per_gib": 0.8379914396600678
+        },
+        {
+          "wall_seconds": 5.467141291126609,
+          "cpu_seconds": 5.258957,
+          "user_seconds": 1.016822,
+          "system_seconds": 4.242135,
+          "voluntary_switches": 40,
+          "involuntary_switches": 206,
+          "max_rss_kib": 69560,
+          "active_sessions_after": 0,
+          "fds_after": 8,
+          "lag_samples": 422,
+          "lag_p50_ms": 10.663826949894428,
+          "lag_p99_ms": 28.415019623935223,
+          "lag_max_ms": 53.71359921991825,
+          "upload_bytes": 0,
+          "download_bytes": 2310471680,
+          "driver_cpu_seconds": 5.2786840000000055,
+          "backend": "copy128",
+          "direction": "download",
+          "connections": 32,
+          "repetition": 0,
+          "peer_cpu_seconds": 2.933204,
+          "gbit_per_second": 3.3808845346652943,
+          "mib_per_second": 403.0328434306734,
+          "relay_cpu_percent": 96.19208138146162,
+          "relay_cpu_seconds_per_gib": 2.4439867107644306
+        }
+      ],
+      "experiment_name": "latency-control",
+      "summary": [
+        {
+          "direction": "download",
+          "connections": 32,
+          "backend": "copy",
+          "repeats": 3,
+          "gbit_per_second": {
+            "median": 3.5607812266021237,
+            "min": 3.506632350653907,
+            "max": 9.065926787249063
+          },
+          "mib_per_second": {
+            "median": 424.4782002689986,
+            "min": 418.02315123723827,
+            "max": 1080.7426914273576
+          },
+          "relay_cpu_seconds_per_gib": {
+            "median": 2.3363756534848275,
+            "min": 0.9444881715232085,
+            "max": 2.435494595604715
+          },
+          "relay_cpu_percent": {
+            "median": 99.42315680429164,
+            "min": 96.84966138120556,
+            "max": 99.68248911262658
+          },
+          "lag_p99_ms": {
+            "median": 47.87509050220251,
+            "min": 25.295613333582878,
+            "max": 74.63337853550911
+          },
+          "lag_max_ms": {
+            "median": 61.894822865724564,
+            "min": 60.1195152848959,
+            "max": 117.79776122421026
+          },
+          "driver_cpu_seconds": {
+            "median": 5.1338479999999995,
+            "min": 5.123500000000002,
+            "max": 5.21689
+          },
+          "peer_cpu_seconds": {
+            "median": 3.004249,
+            "min": 2.9943740000000005,
+            "max": 3.2695989999999995
+          },
+          "max_rss_kib": {
+            "median": 60796,
+            "min": 31296,
+            "max": 65708
+          },
+          "wall_seconds": {
+            "median": 5.167973879724741,
+            "min": 5.136527710594237,
+            "max": 5.313140930607915
+          }
+        },
+        {
+          "direction": "download",
+          "connections": 32,
+          "backend": "copy128",
+          "repeats": 3,
+          "gbit_per_second": {
+            "median": 3.3808845346652943,
+            "min": 3.0016608872891175,
+            "max": 3.799122546773823
+          },
+          "mib_per_second": {
+            "median": 403.0328434306734,
+            "min": 357.82586184610335,
+            "max": 452.8906997172622
+          },
+          "relay_cpu_seconds_per_gib": {
+            "median": 2.4439867107644306,
+            "min": 2.251482731369151,
+            "max": 2.804435294811774
+          },
+          "relay_cpu_percent": {
+            "median": 97.99799573805214,
+            "min": 96.19208138146162,
+            "max": 99.57769429795971
+          },
+          "lag_p99_ms": {
+            "median": 28.415019623935223,
+            "min": 23.303273133933544,
+            "max": 53.98454051464796
+          },
+          "lag_max_ms": {
+            "median": 53.71359921991825,
+            "min": 38.28697558492422,
+            "max": 114.67249412089586
+          },
+          "driver_cpu_seconds": {
+            "median": 5.2786840000000055,
+            "min": 5.071184999999998,
+            "max": 5.341315999999999
+          },
+          "peer_cpu_seconds": {
+            "median": 2.933204,
+            "min": 2.7875619999999994,
+            "max": 2.9454210000000014
+          },
+          "max_rss_kib": {
+            "median": 63088,
+            "min": 61008,
+            "max": 69560
+          },
+          "wall_seconds": {
+            "median": 5.447132831439376,
+            "min": 5.096152341924608,
+            "max": 5.467141291126609
+          }
+        },
+        {
+          "direction": "download",
+          "connections": 32,
+          "backend": "direct",
+          "repeats": 3,
+          "gbit_per_second": {
+            "median": 6.188656229885602,
+            "min": 6.076361901888478,
+            "max": 6.560208786940461
+          },
+          "mib_per_second": {
+            "median": 737.745312438679,
+            "min": 724.3587853775595,
+            "max": 782.0378287959647
+          },
+          "relay_cpu_seconds_per_gib": {
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "relay_cpu_percent": {
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "lag_p99_ms": null,
+          "lag_max_ms": null,
+          "driver_cpu_seconds": {
+            "median": 4.894393000000001,
+            "min": 4.433510999999996,
+            "max": 4.979373000000002
+          },
+          "peer_cpu_seconds": {
+            "median": 3.4600649999999984,
+            "min": 3.100154,
+            "max": 3.5484039999999997
+          },
+          "max_rss_kib": null,
+          "wall_seconds": {
+            "median": 5.18884745799005,
+            "min": 5.167587631382048,
+            "max": 5.211571575142443
+          }
+        },
+        {
+          "direction": "download",
+          "connections": 32,
+          "backend": "splice",
+          "repeats": 3,
+          "gbit_per_second": {
+            "median": 4.696885571027787,
+            "min": 4.659298099926112,
+            "max": 4.735118803765555
+          },
+          "mib_per_second": {
+            "median": 559.912392023538,
+            "min": 555.4316162974968,
+            "max": 564.470148535437
+          },
+          "relay_cpu_seconds_per_gib": {
+            "median": 0.9059338285255124,
+            "min": 0.8379914396600678,
+            "max": 0.9584177583044801
+          },
+          "relay_cpu_percent": {
+            "median": 49.53550556101185,
+            "min": 46.19347191565851,
+            "max": 51.985891072586035
+          },
+          "lag_p99_ms": {
+            "median": 4.099811427295208,
+            "min": 2.521962858736515,
+            "max": 4.256709478795528
+          },
+          "lag_max_ms": {
+            "median": 9.472944773733616,
+            "min": 7.362066768109798,
+            "max": 12.119278311729431
+          },
+          "driver_cpu_seconds": {
+            "median": 4.364785999999999,
+            "min": 4.352520000000002,
+            "max": 4.518337000000004
+          },
+          "peer_cpu_seconds": {
+            "median": 3.231346000000002,
+            "min": 3.0251710000000003,
+            "max": 3.246071000000004
+          },
+          "max_rss_kib": {
+            "median": 69560,
+            "min": 69560,
+            "max": 69560
+          },
+          "wall_seconds": {
+            "median": 5.556672872975469,
+            "min": 5.362383797764778,
+            "max": 5.654528425075114
+          }
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "git_head": "d830f055aa5fb54c58c7e959397d71a1491368b2",
+    "working_tree_contains_uncommitted_backend_change": true,
+    "source_sha256": {
+      "tools/benchmark_tcp.py": "180132e8bf079d66d7821cf39dbc8fbc6bfddb5e9ababff2a5519768ffb6b89c",
+      "src/socks5_kit/_relay.py": "bd6c5ec51985f3421cbf49520bde29074a25429a7b74ab6baddde1324c835a1c",
+      "src/socks5_kit/_linux/splice.py": "7c5bb9843bfece08ecd1ad0cca4c63e59b518342a2fcce3a10cede13666f2bfa",
+      "src/socks5_kit/server.py": "22cd76be1e1bea928ec84bb46cabced065e27e35601ec824d449aad390e56b85"
+    },
+    "backend_labels": {
+      "copy": "recv_send (current production default)",
+      "splice": "current production Linux backend",
+      "direct": "same SOCKS traffic peer without relay"
+    },
+    "known_method_difference_from_2026_10_07": "Old copy yielded at 256 KiB counted twice (read + write), effectively at 128 KiB payload or 8 operations. Current recv_send yields after 256 KiB payload; lifecycle uses production RecvSendRelay.",
+    "cpu_model": "Intel(R) N100",
+    "kernel": "6.12.111+deb13-cloud-amd64",
+    "python": "3.14.8 (main, Oct  3 2026, 01:04:31) [Clang 22.1.3 ]",
+    "scaling_governor": null,
+    "scaling_driver": null,
+    "cpuinfo_max_freq": null,
+    "latency_control": {
+      "script": "/home/debian/Documents/Codex/2026-10-06/python-uv-3-14-socks5/work/benchmark-2026-11-28/latency_control_benchmark.py",
+      "sha256": "43a328899e1a068d6ea95b81b86afe1020675e63a9b28d2da355b5dae8dd90b4",
+      "change": "Temporary child-process override of production RecvSendRelay._pump: change only the cooperative yield threshold from 256 KiB to 128 KiB. 64 KiB reads, lifecycle and all production files unchanged.",
+      "plan": "download, 32 connections, 5 seconds, 3 repeats, randomized direct/splice/copy/copy128"
+    },
+    "quantum_control_patch": "benchmark-2026-11-28-quantum.patch"
+  }
+}

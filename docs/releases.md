@@ -4,7 +4,8 @@
 
 ## 触发方式
 
-- PR：自动检查代码格式、运行 Ruff，并在 Linux / Python 3.14 上测试。
+- PR：自动检查代码格式、运行 Ruff，在 Linux 执行全量测试，在 macOS / Windows 执行
+  默认 recv/send 的 TCP、reverse 和选项测试；全部使用 Python 3.14。
 - 推送 `master`：同样检查；全部通过后自动创建 GitHub Release，上传 wheel。
 - Actions 页面手动运行 `CI and Release`：选择 `master` 时会在检查通过后发布；
   选择其他分支时只测试。
@@ -12,6 +13,8 @@
 测试会先通过 `uv sync --locked --dev` 安装锁定依赖，构建 wheel 后用其替换 editable 安装，
 再对实际安装的 wheel 运行完整 pytest。启用 asyncio debug、Python dev 模式和 `-W error`，
 同时打开 DEBUG 日志，覆盖 Linux socket/pipe/splice 的本机网络测试。
+macOS / Windows job 同样安装 wheel，运行 `test_relay_backends.py` 与
+`test_reverse_options.py`；不支持的 splice 用例明确跳过。发布须等待所有平台检查通过。
 CI 不下载或运行文档中的 Xray/V2Fly 外部联调二进制。
 
 仅发布 job 获得 `contents: write`，PR 测试保持只读。使用 GitHub 自带的 `GITHUB_TOKEN`
@@ -51,7 +54,8 @@ Release 标签为 `v2026.10.24.1`，wheel 的文件名和包元数据使用 `202
 uv add /absolute/path/to/socks5_kit-2026.10.24.1-py3-none-any.whl
 ```
 
-包仍要求 Linux 和 Python 3.14；`py3-none-any` 只表示 wheel 不包含编译扩展。
+包要求 Python 3.14；默认 recv/send 支持 Linux、macOS、Windows，显式选择 splice 时要求 Linux。
+`py3-none-any` 表示 wheel 不包含编译扩展。
 
 ## 本地检查
 

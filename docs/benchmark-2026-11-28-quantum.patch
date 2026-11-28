@@ -1,0 +1,29 @@
+--- tools/benchmark_tcp.py
++++ benchmark-control.py
+@@ -35,0 +36,12 @@
++def use_copy128_experiment():
++    import inspect
++    import textwrap
++    import socks5_kit._relay as relay_module
++    method = textwrap.dedent(inspect.getsource(relay_module.RecvSendRelay._pump))
++    assert method.count("moved >= 256 * 1024") == 1
++    method = method.replace("moved >= 256 * 1024", "moved >= 128 * 1024")
++    namespace = {"asyncio": asyncio, "socket": socket}
++    exec(compile(method, "<benchmark-copy128>", "exec"), namespace)
++    relay_module.RecvSendRelay._pump = namespace["_pump"]
++
++
+@@ -200,0 +213,2 @@
++        if arguments.backend == "copy128":
++            use_copy128_experiment()
+@@ -207 +221 @@
+-                relay_backend="recv_send" if arguments.backend == "copy" else "splice",
++                relay_backend="recv_send" if arguments.backend in ("copy", "copy128") else "splice",
+@@ -458,0 +473 @@
++    env["experiment"] = "copy=production recv_send at 256 KiB payload; copy128=same production class with yield threshold changed only to 128 KiB"
+@@ -485 +500 @@
+-        for backend in ["direct", "splice", "copy"]
++        for backend in ["direct", "splice", "copy", "copy128"]
+@@ -560 +575 @@
+-    parser.add_argument("--backend", choices=["splice", "copy"])
++    parser.add_argument("--backend", choices=["splice", "copy", "copy128"])

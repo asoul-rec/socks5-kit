@@ -1,11 +1,12 @@
 # SOCKS5 目标改写中继架构
 
-更新：2026-10-24。TCP、入站凭据收集和可选的客户端认证已实现；UDP 保留契约，暂不实现。
+更新：2026-11-28。TCP、入站凭据收集和可选的客户端认证已实现；UDP 保留契约，暂不实现。
 当前可调用 API 和使用示例见 [README](../README.md)。
 
 ## 1. 范围与原则
 
-Python 3.14，uv 管理，供其他网络项目导入，Linux 运行。
+Python 3.14，uv 管理，供其他网络项目导入。默认 recv/send 不依赖 Linux 专用 API，
+支持 Linux、macOS 和 Windows 默认 asyncio 事件循环；可选 splice 仅用于 Linux。
 A 为下游客户端，M 为本模块中继，B 为指定外部 SOCKS5 服务器。
 M 仅向 B 建连，不直接连接目标；业务路由由 callback 决定。
 
@@ -32,6 +33,7 @@ M 对 A 发出完整的全零 BND 失败回复。
 | `_io.py` | raw socket 精确读取、方法协商和入站用户名/密码收集，不预读 payload |
 | `client.py` | `Socks5Client` 上游建连、`TcpTunnel` socket 所有权 |
 | `server.py` | `Socks5RewriteServer` 监听、改写、会话和关闭 |
+| `_relay.py` | 转发后端选择、跨平台 recv/send、分阶段读写所有权和回收 |
 | `_linux/splice.py` | 双向非阻塞 pipe、就绪监听、公平调度和回收 |
 | `errors.py` | 协议错误、显式拒绝、上游失败、平台错误 |
 
@@ -119,18 +121,26 @@ sequenceDiagram
     M->>M: callback 按目标和 context 凭据决定并改写为域名
     M->>B: 无认证协商、CONNECT 改写目标
     B->>M: 成功与 BND
-    M->>M: 分配两根非阻塞 pipe
+    M->>M: 创建转发器（splice 时分配两根 pipe）
     M->>A: 规范成功回复
     A->>M: 应用字节
-    M->>B: splice socket → pipe → socket
+    M->>B: 转发上行字节
     B->>M: 应用字节
-    M->>A: 反方向 splice
+    M->>A: 转发下行字节
 ```
 
 握手每次只读取当前字段需要的字节，确保请求后附带的 payload、上游成功回复后
-附带的 payload 留在内核 socket 队列。成功写出前完成两个 pipe 的分配，
-避免 FD 不足时已经向 A 宣告隧道成功。
+附带的 payload 留在内核 socket 队列。成功写出前创建转发器；选择 splice 时先完成
+两个 pipe 的分配，避免 FD 不足时已经向 A 宣告隧道成功。
 
+`relay_backend="recv_send"` 为默认值。每个方向用独立协程执行
+`loop.sock_recv(..., 64 * 1024)` 和 `loop.sock_sendall()`，当前块写完才读取下一块，
+不使用无界队列；每方向累计发送 256 KiB 后主动让出事件循环。
+源 EOF 后把当前块写完，再执行目的 socket 的 `SHUT_WR`，另一方向继续运行。
+取消或失败时取消并等待两个方向的 socket I/O 退出，再由调用方关闭 socket；
+兼容 Windows ProactorEventLoop，不依赖公开的 FD watcher 或 pipe API。
+
+`relay_backend="splice"` 显式启用 Linux 后端，不自动回退。
 每个方向持有一根 `O_NONBLOCK | O_CLOEXEC` pipe，执行源 socket→pipe→目的 socket。
 记录 pipe 中待排空字节数，处理部分 splice；积压时优先排空，不继续从源读入。
 源 EAGAIN 监听源可读，目的 EAGAIN 监听目的可写。每轮限制字节和 syscall 数，
@@ -142,9 +152,9 @@ sequenceDiagram
 取消或关闭时先注销 FD watcher 和排队回调，关闭 pipe，再关闭 socket，
 防止 FD 复用后旧 watcher 误操作新连接。
 
-每个活跃 TCP 会话占两个 socket FD 和四个 pipe FD；监听另占一个 FD。
-pipe 容量遵循系统默认，不依赖扩大 pipe 或用户指定内核缓冲。
-握手阶段使用 asyncio sock I/O，数据阶段由 splice 独占；同一 FD 不混用读写所有者。
+每个活跃 TCP 会话默认占两个 socket FD；splice 另需四个 pipe FD。监听另占一个 FD。
+splice 的 pipe 容量遵循系统默认，不依赖扩大 pipe 或用户指定内核缓冲。
+握手阶段使用 asyncio sock I/O，数据阶段由选定转发器独占；同一 socket 不混用读取所有者。
 
 ## 5. 选项、失败与关闭
 
@@ -158,8 +168,9 @@ pipe 容量遵循系统默认，不依赖扩大 pipe 或用户指定内核缓冲
 | `max_connections` | 1024，包含握手中的会话 |
 | `backlog` | 128 |
 | `ipv6_only` | True；False 显式启用 IPv6 双栈监听 |
-| `splice_byte_budget` | 262144，单方向单轮累计搬运字节预算 |
-| `splice_call_budget` | 8，单方向单轮 syscall 预算 |
+| `relay_backend` | `"recv_send"`；也可为 Linux 专用 `"splice"` |
+| `splice_byte_budget` | 262144，仅 splice：单方向单轮累计搬运字节预算 |
+| `splice_call_budget` | 8，仅 splice：单方向单轮 syscall 预算 |
 
 所有超时须有限且大于 0；容量和预算为正整数。
 不对已建立流设置空闲超时。超过会话上限的新 TCP 连接直接关闭。

@@ -3,6 +3,8 @@
 import math
 from dataclasses import dataclass
 
+from .._relay import RelayBackend, validate_backend
+
 
 def _positive_number(name: str, value: float) -> None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -46,8 +48,10 @@ class ReverseServerOptions:
     registration_timeout: float = 10.0
     queue_timeout: float = 10.0
     max_pending_connections: int = 1024
+    relay_backend: RelayBackend = "recv_send"
 
     def __post_init__(self) -> None:
+        validate_backend(self.relay_backend)
         for name in (
             "handshake_timeout",
             "registration_timeout",
@@ -96,8 +100,10 @@ class ReverseAgentOptions:
     splice_call_budget: int = 8
     registration_timeout: float = 10.0
     max_total_connections: int | None = None
+    relay_backend: RelayBackend = "recv_send"
 
     def __post_init__(self) -> None:
+        validate_backend(self.relay_backend)
         if self.max_total_connections is not None:
             _positive_integer("max_total_connections", self.max_total_connections)
         for name in (

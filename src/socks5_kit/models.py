@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Literal
 
+from ._relay import RelayBackend, validate_backend
+
 
 class AddressType(IntEnum):
     IPV4 = 1
@@ -99,8 +101,10 @@ class ServerOptions:
     ipv6_only: bool = True
     splice_byte_budget: int = 256 * 1024
     splice_call_budget: int = 8
+    relay_backend: RelayBackend = "recv_send"
 
     def __post_init__(self) -> None:
+        validate_backend(self.relay_backend)
         for name in (
             "handshake_timeout",
             "callback_timeout",

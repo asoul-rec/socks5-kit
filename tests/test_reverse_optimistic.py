@@ -264,7 +264,9 @@ def test_pipe_allocation_failure_precedes_optimistic_success_and_reverse_connect
 ):
     async def scenario():
         baseline = len(os.listdir("/proc/self/fd"))
-        async with immediate_server() as server:
+        async with immediate_server(
+            options=ReverseServerOptions(relay_backend="splice")
+        ) as server:
             await server.start(port=0)
             async with resource(server) as (agent_reader, _agent_writer):
                 original_pipe2 = os.pipe2

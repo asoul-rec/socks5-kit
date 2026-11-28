@@ -1,7 +1,8 @@
 # 独立 reverse addon
 
 已实现于 `socks5_kit.reverse`。采用预建、单次使用、按 SOCKS5 user 分组的反向连接池，
-每次从同组的健康空闲连接中随机选择。仅支持 Linux 流式 TCP，运行时无第三方依赖。
+每次从同组的健康空闲连接中随机选择。仅支持流式 TCP，运行时无第三方依赖。
+默认 recv/send 使用跨平台 asyncio socket I/O，可选 splice 后端要求 Linux。
 注册包含一轮版本化 HELLO/ACK，只有完成这轮协商的资源才成为待用连接。
 
 ## 1. 核心设计
@@ -14,9 +15,9 @@ Agent 提前经本地代理连接 `reverse.example.com:443`；公网代理按自
 Agent 收到 ACK 后才认为公网已接受该资源，随后等待反向 CONNECT。
 
 有业务请求时，Server 从相同 user 的池中独占领取一条 socket，在其已有字节流中发送目标 CONNECT；
-取得资源并分配 pipe 后，Server 提前向业务端回复成功，让业务数据紧跟反向 CONNECT。
+取得资源并创建转发器后，Server 提前向业务端回复成功，让业务数据紧跟反向 CONNECT。
 Agent 经本地代理连接该目标，在等待本机 SOCKS 回复期间就转发上行内容；
-返回 SOCKS5 格式的 REP 后，两侧开启下行 splice。连接失败则关闭流。
+返回 SOCKS5 格式的 REP 后，两侧开启下行转发。连接失败则关闭流。
 Agent 收到请求时异步补充新的空闲连接；每条资源只承载一次业务，结束后销毁。
 
 无需独立控制连接、REGISTER/OPEN/ATTACH 消息、ticket 或跨连接请求配对表。
@@ -197,27 +198,27 @@ Server 提前给业务端的 REP 则表示已取得反向资源、可以提交�
 2. Server 从该 user 的池原子领取一条空闲资源；空池时进入同 user 的等待队列。
    新资源优先分配给该 user 最早的等待请求，移出池并移交 socket 所有权。
    领取过程中不跨 await；空闲监测任务必须停止后，业务任务才能接管读写。
-3. Server 先分配双向 pipe，向业务端提前回复 `REP=0, BND=0.0.0.0:0`，
+3. Server 先创建双向转发器，向业务端提前回复 `REP=0, BND=0.0.0.0:0`，
    然后完整发送反向 CONNECT。没有业务内容也照常发送 CONNECT。
-   上行 splice 随即启动，业务数据紧跟 CONNECT，不等待 Agent 的 REP。
+   上行转发随即启动，业务数据紧跟 CONNECT，不等待 Agent 的 REP。
 4. Agent 精确读取 CONNECT，立即把资源计为占用并触发后台补池；同时调用本机
    SOCKS 代理。目标可为 DOMAIN、IPv4 或 IPv6，不在 addon 本地解析。
-   本机方法协商完成后分配双向 pipe，完整写完本机 CONNECT，随即开启上行 splice，
+   本机方法协商完成后创建双向转发器，完整写完本机 CONNECT，随即开启上行转发，
    让业务数据在本机 REP 到达之前就进入代理。
-5. 本机 SOCKS 返回成功后，Agent 写完整成功 REP，然后开启下行 splice。
+5. 本机 SOCKS 返回成功后，Agent 写完整成功 REP，然后开启下行转发。
    拒绝则回传对应 REP；超时或本机异常映射为失败，关闭当前资源。
-6. Server 精确消费 Agent 的成功回复后开启下行 splice。
+6. Server 精确消费 Agent 的成功回复后开启下行转发。
    收到失败、截断、超时或转发错误就关闭业务连接及当前资源，不追加失败回复。
 7. 双向传输结束后关闭资源。失败、取消、EOF 后都不重新放回空闲池。
 
 本机 SOCKS 回复与 ACK、ACK 与反向 CONNECT、业务 REP 与目标主动发送的 banner，
 都可能紧邻或合包。
-所有握手使用 raw socket 的精确读取，后续数据留在内核接收队列，避免预读导致 splice 丢数据。
-向业务方发出成功之前完成 Server 的 pipe 分配。等待 REP 时只有上行 splice 工作，
-下行 socket 仍由精确读取协商回复的任务独占；完整控制帧写出后才把该方向交给 splice。
-切换阶段保留原 pipe 及其中待发送的数据，不另建 relay、不预读或缓存业务 payload。
-socket/pipe 的背压自然限制内存，单次调度仍受现有 splice 预算约束。
-上行半关闭先排空 pipe 再转发 EOF，仍可等待成功 REP 和下行业务响应。
+所有握手使用 raw socket 的精确读取，控制帧之后的 payload 留给转发器。
+向业务方发出成功之前创建 Server 转发器，splice 模式同时完成 pipe 分配。
+等待 REP 时只有上行工作，下行 socket 仍由精确读取协商回复的任务独占；
+完整控制帧写出后才开启下行转发，不另建 relay、不预读下行业务内容。
+默认 recv/send 每方向最多持有一个 64 KiB 块，写完再读；splice 通过 pipe 背压和预算调度。
+上行半关闭先排空该方向待发送内容再转发 EOF，仍可等待成功 REP 和下行业务响应。
 若转发在协商期间失败，取消并等待对应的回复读任务结束，再关闭 socket，避免遗留 FD 监听。
 
 配额检查、入队时的名额预占、随机领取、资源释放和补池退避完全沿用既有规则。
@@ -315,8 +316,8 @@ Server 只把完整写完 ACK 的 socket 加入对应 user 池。空闲期间监
 首版不向资源插入 PING/PONG；下一帧固定是 CONNECT，混入任意保活字节会破坏协议。
 这种选择允许偶发领取失效资源失败，不承诺空闲池内所有连接永久可用。
 
-业务半关闭沿用现有 splice：排空该方向 pipe，再向对端 SHUT_WR，保留反方向。
-应用主动关闭时停止补建、关闭空闲资源，按 grace period 等待或取消已占用任务，回收 socket/pipe。
+业务半关闭先排空该方向待发送内容，再向对端 SHUT_WR，保留反方向。
+应用主动关闭时停止补建、关闭空闲资源，按 grace period 等待或取消已占用任务，回收 socket 和可选 pipe。
 整个 reverse 路径的半关闭效果仍取决于两侧代理，已有版本限制见 [验证记录](validation.md)。
 
 ## 7. 延迟与吞吐
@@ -343,14 +344,14 @@ T ≈ RTT(Server ↔ Agent 现有隧道)
 目标 TCP 建连、代理内部处理及应用自身的等待。addon 不直接连接目标，也不能要求
 中间代理在收到首包后立即发往尚未建立的目标；排队、坏资源及网络拥塞同样可能增加时间。
 
-稳态仍为两侧各一组双向 Linux splice，不给业务数据增加帧头。代理内部的加密、
-封装、内存复制以及是否使用 mux/连接池仍由代理决定；不能将 addon 局部 splice
+稳态为两侧各一组双向转发，不给业务数据增加帧头。默认 recv/send，也可独立选择 Linux splice。
+代理内部的加密、封装、内存复制以及是否使用 mux/连接池仍由代理决定；不能将 addon 局部 splice
 等同于端到端零拷贝。每业务独立占用一条代理流，addon 自己不做 mux。
 
 ## 8. 使用接口
 
 独立子包 `socks5_kit.reverse` 复用现有 `Target`、地址/CONNECT/REP 编解码、
-`read_exact()`、`negotiate_server()`、`Socks5Client` 和 `SpliceRelay`，不改变已有 rewrite callback。
+`read_exact()`、`negotiate_server()`、`Socks5Client` 和可选后端转发器，不改变已有 rewrite callback。
 反向握手只读写 CONNECT/REP，不应调用会再次发送 methods 的完整 SOCKS 客户端握手。
 
 默认注册域名是导出的 `DEFAULT_REVERSE_DOMAIN`，值为 `reverse.socks5-kit.invalid`。
@@ -443,6 +444,7 @@ Server 支持多个 user，但无需跨实例的 identity 注册表或 Agent 清
 | `max_resources` | 1024 | 全局各 user 的 `max(注册数, 已接纳业务数)` 之和上限 |
 | `max_resources_per_user` | `None` | 每 user 的 slot 上限，`None` 不额外限制 |
 | `idle_timeout` | `None` | 从进入空闲池开始计时，`None` 不因空闲超时而淘汰 |
+| `relay_backend` | `"recv_send"` | 跨平台 recv/send；可选 Linux 专用 `"splice"` |
 | `backlog` | 128 | 监听队列 |
 | `ipv6_only` | `True` | IPv6 监听默认单栈 |
 | `splice_byte_budget` | 262144 | 每方向单次调度的字节预算 |
@@ -459,7 +461,8 @@ Server 支持多个 user，但无需跨实例的 identity 注册表或 Agent 清
 本机 SOCKS 成功后等待完整 ACK 的时间。`request_timeout=10` 秒从收到反向 CONNECT 的
 首字节开始计算，只限制剩余请求帧，不限制等待业务的空闲时间；`reply_timeout=5` 秒。
 访问本机代理的建连和握手期限由传入的 `Socks5Client` 配置，各默认 10 秒。
-splice 两项预算与 Server 相同。数量须为正整数，超时须为有限正数，
+Agent 同样提供 `relay_backend="recv_send"`，可与 Server 分别选用 `"splice"`。
+splice 两项预算与 Server 相同，仅 splice 后端使用。数量须为正整数，超时须为有限正数，
 Agent 每组的目标空闲数不能超过该组总额，最大退避不能小于初始退避。
 
 Server 可读 `active_connections`（所有接入 socket）、`resource_count`（所有注册资源）、
@@ -478,9 +481,13 @@ Agent 可读 `connection_count`（所有反向资源）、`idle_connections`（�
 
 Server 接入时遇到 `EMFILE`、`ENFILE`、`ENOBUFS` 或 `ENOMEM`，记录 WARNING，
 尝试关闭一条新连接，并在 100ms 后重试，已有隧道继续运行。每个监听器额外预留一个
-应急 FD；若竞争使应急 accept 仍失败，则等待容量恢复。splice pipe 分配失败只拒绝
+应急 FD（仅 POSIX）；若竞争使应急 accept 仍失败，则等待容量恢复。splice pipe 分配失败只拒绝
 当前业务并回收对应配额。逻辑连接/slot 上限不会自动设置进程的 `RLIMIT_NOFILE`：
-一条转发业务需要两个 socket 和四个 pipe FD，部署时仍需为 FD 上限留出余量。
+一条转发业务默认需要两个 socket，选择 splice 时另需四个 pipe FD，部署时仍需为 FD 上限留出余量。
+
+空闲资源通过可取消的 `sock_recv` 任务检测 EOF、错误及非法提前数据，不使用 `add_reader`。
+领取时停止该任务，并在发送反向 CONNECT 前等待其退出，确保不会抢读 Agent REP；
+关闭时也等待空闲监测和转发任务结束，适用于 Windows 默认 ProactorEventLoop。
 
 正常注册、业务请求、排队、资源领取及目标代理成功均有 INFO 访问日志；
 DEBUG 另外记录补池决策、等待 ACK、退避和连接预算限制。

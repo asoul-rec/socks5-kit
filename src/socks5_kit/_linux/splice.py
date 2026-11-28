@@ -116,6 +116,9 @@ class SpliceRelay:
             # Failure may precede the waiter (for example during control I/O).
             self._finished.exception()
 
+    async def aclose(self) -> None:
+        self.close()
+
 
 class _Direction:
     def __init__(self, relay: SpliceRelay, source: socket.socket, sink: socket.socket):

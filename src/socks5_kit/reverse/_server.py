@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from typing import Self
 
 from .._io import negotiate_server, read_exact, read_reply, read_request
-from .._linux.splice import SpliceRelay, ensure_supported
 from .._logging import failure_level, log_event
+from .._relay import Relay, create_relay, ensure_supported
 from ..errors import ProtocolError
 from ..models import Target
 from ..protocol import Command, ReplyCode, encode_connect, encode_reply
@@ -33,7 +33,14 @@ type User = bytes | None
 _connection_ids = itertools.count(1)
 _resource_ids = itertools.count(1)
 _ACCEPT_RETRY_DELAY = 0.1
-_ACCEPT_RESOURCE_ERRORS = {errno.EMFILE, errno.ENFILE, errno.ENOBUFS, errno.ENOMEM}
+_ACCEPT_RESOURCE_ERRORS = {
+    errno.EMFILE,
+    errno.ENFILE,
+    errno.ENOBUFS,
+    errno.ENOMEM,
+    getattr(errno, "WSAEMFILE", errno.EMFILE),
+    getattr(errno, "WSAENOBUFS", errno.ENOBUFS),
+}
 
 
 @dataclass(eq=False, slots=True)
@@ -46,6 +53,7 @@ class _Resource:
     state: str = "registering"
     index: int | None = None
     watching: bool = False
+    idle_task: asyncio.Task | None = None
     timer: asyncio.TimerHandle | None = None
 
 
@@ -80,6 +88,7 @@ class ReverseServer:
         self._accept_reserve_fd: int | None = None
         self._accept_task: asyncio.Task | None = None
         self._sessions: set[asyncio.Task] = set()
+        self._idle_tasks: set[asyncio.Task] = set()
         self._resources: set[_Resource] = set()
         self._pools: dict[User, list[_Resource]] = {}
         self._resource_counts: dict[User, int] = {}
@@ -168,7 +177,7 @@ class ReverseServer:
         async with self._lock:
             if self._state != "new":
                 raise RuntimeError("server can only be started once")
-            ensure_supported(loop)
+            ensure_supported(loop, self._options.relay_backend)
             self._loop = loop
             addresses = await loop.getaddrinfo(
                 host, port, type=socket.SOCK_STREAM, flags=socket.AI_PASSIVE
@@ -216,9 +225,9 @@ class ReverseServer:
             peer = None
             stage = "accept_reserve"
             try:
-                if self._accept_reserve_fd is None:
+                if os.name == "posix" and self._accept_reserve_fd is None:
                     self._accept_reserve_fd = os.open(
-                        os.devnull, os.O_RDONLY | os.O_CLOEXEC
+                        os.devnull, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
                     )
                 stage = "accept"
                 connection, peer = await self._loop.sock_accept(self._listener)
@@ -386,7 +395,9 @@ class ReverseServer:
         resource.state = "idle"
         pool.append(resource)
         loop = self._check_loop()
-        loop.add_reader(resource.socket.fileno(), self._idle_readable, resource)
+        resource.idle_task = loop.create_task(self._watch_idle(resource))
+        self._idle_tasks.add(resource.idle_task)
+        resource.idle_task.add_done_callback(self._idle_tasks.discard)
         resource.watching = True
         if self._options.idle_timeout is not None:
             resource.timer = loop.call_later(
@@ -487,23 +498,32 @@ class ReverseServer:
             if not pool:
                 del self._pools[resource.user]
         if resource.watching:
-            assert self._loop is not None
-            self._loop.remove_reader(resource.socket.fileno())
+            if resource.idle_task is not asyncio.current_task():
+                resource.idle_task.cancel()
             resource.watching = False
         if resource.timer is not None:
             resource.timer.cancel()
             resource.timer = None
 
-    def _idle_readable(self, resource: _Resource) -> None:
-        if resource.state != "idle":
-            return
+    async def _watch_idle(self, resource: _Resource) -> None:
         try:
-            data = resource.socket.recv(1, socket.MSG_PEEK)
+            data = await self._check_loop().sock_recv(resource.socket, 1)
             reason = "unsolicited_data" if data else "idle_eof"
-        except BlockingIOError:
-            return
         except OSError:
             reason = "idle_socket_error"
+        self._idle_readable(resource, reason)
+
+    def _idle_readable(self, resource: _Resource, reason: str | None = None) -> None:
+        if resource.state != "idle":
+            return
+        if reason is None:
+            try:
+                data = resource.socket.recv(1, socket.MSG_PEEK)
+                reason = "unsolicited_data" if data else "idle_eof"
+            except BlockingIOError:
+                return
+            except OSError:
+                reason = "idle_socket_error"
         # EOF, reset or unsolicited bytes: no Agent data is valid before CONNECT.
         self._log_event(
             logging.INFO if reason == "idle_eof" else logging.WARNING,
@@ -568,7 +588,7 @@ class ReverseServer:
         negotiated = reply_started = False
         business_admitted = False
         resource: _Resource | None = None
-        relay: SpliceRelay | None = None
+        relay: Relay | None = None
         loop = self._check_loop()
         connection_id = next(_connection_ids)
         started = loop.time()
@@ -650,6 +670,10 @@ class ReverseServer:
                 resource = await self._wait_for_resource(
                     user, connection_id=connection_id, target=target
                 )
+                # An idle reader must relinquish socket ownership before CONNECT
+                # can provoke a reply, including cancelled Windows overlapped I/O.
+                if resource.idle_task is not None:
+                    await asyncio.gather(resource.idle_task, return_exceptions=True)
                 self._log_event(
                     logging.INFO,
                     "reverse_resource_claimed",
@@ -660,9 +684,10 @@ class ReverseServer:
                     wait_ms=round((loop.time() - waiting) * 1000, 3),
                 )
                 stage = "pipe_setup"
-                relay = SpliceRelay(
+                relay = create_relay(
                     connection,
                     resource.socket,
+                    backend=self._options.relay_backend,
                     byte_budget=self._options.splice_byte_budget,
                     call_budget=self._options.splice_call_budget,
                 )
@@ -742,7 +767,7 @@ class ReverseServer:
                     pass
         finally:
             if relay is not None:
-                relay.close()
+                await relay.aclose()
             if resource is not None:
                 self._retire(resource)
             connection.close()
@@ -824,6 +849,8 @@ class ReverseServer:
                 task.cancel()
             if pending:
                 await asyncio.gather(*pending, return_exceptions=True)
+            if self._idle_tasks:
+                await asyncio.gather(*tuple(self._idle_tasks), return_exceptions=True)
             for resource in tuple(self._resources):
                 self._retire(resource)
             self._sessions.difference_update(pending)

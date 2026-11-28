@@ -22,4 +22,4 @@ class UpstreamRejected(Socks5Error):
 
 
 class PlatformError(RuntimeError):
-    """The event loop or platform cannot provide the Linux data path."""
+    """The event loop or platform cannot provide the selected forwarding backend."""

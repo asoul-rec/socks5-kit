@@ -271,8 +271,11 @@ def test_server_maps_target_and_hands_unbuffered_payload_to_relay(monkeypatch):
                 def close(self):
                     relay_closed.append(True)
 
+                async def aclose(self):
+                    self.close()
+
             monkeypatch.setattr(Socks5Client, "_open_socket", open_socket)
-            monkeypatch.setattr("socks5_kit.server.SpliceRelay", Relay)
+            monkeypatch.setattr("socks5_kit.server.create_relay", Relay)
             server = Socks5RewriteServer(rewrite, "127.0.0.1", 1081)
             server._loop = asyncio.get_running_loop()
             server._state = "running"
@@ -414,7 +417,10 @@ def test_pipe_allocation_failure_sends_failure_and_reclaims_first_pipe(monkeypat
 
             monkeypatch.setattr(os, "pipe2", allocate)
             server = Socks5RewriteServer(
-                lambda _t, _c: Target("destination", 80), "127.0.0.1", 1081
+                lambda _t, _c: Target("destination", 80),
+                "127.0.0.1",
+                1081,
+                options=ServerOptions(relay_backend="splice"),
             )
             server._loop = asyncio.get_running_loop()
             server._state = "running"

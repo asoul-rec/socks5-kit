@@ -12,8 +12,8 @@ from typing import Self
 
 from ._credentials import validate_credentials
 from ._io import read_exact, read_reply
-from ._linux.splice import SpliceRelay
 from ._logging import failure_level
+from ._relay import Relay, RelayBackend, create_relay
 from .errors import ProtocolError
 from .models import BoundAddress, Target
 from .protocol import NO_AUTH, USERNAME_PASSWORD, VERSION, encode_connect
@@ -137,14 +137,16 @@ class Socks5Client:
         credentials: tuple[str, str] | None = None,
         byte_budget: int = 256 * 1024,
         call_budget: int = 8,
-    ) -> tuple[TcpTunnel, SpliceRelay]:
-        """Reverse addon: stream payload before REP, leaving reverse splice paused."""
+        relay_backend: RelayBackend = "recv_send",
+    ) -> tuple[TcpTunnel, Relay]:
+        """Reverse addon: stream payload before REP, leaving downlink paused."""
         tunnel, relay = await self._connect(
             target,
             source=source,
             credentials=credentials,
             byte_budget=byte_budget,
             call_budget=call_budget,
+            relay_backend=relay_backend,
         )
         assert relay is not None
         return tunnel, relay
@@ -158,7 +160,8 @@ class Socks5Client:
         credentials: tuple[str, str] | None = None,
         byte_budget: int = 256 * 1024,
         call_budget: int = 8,
-    ) -> tuple[TcpTunnel, SpliceRelay | None]:
+        relay_backend: RelayBackend = "recv_send",
+    ) -> tuple[TcpTunnel, Relay | None]:
         if not isinstance(target, Target):
             raise TypeError("target must be a Target")
         if not isinstance(initial_data, bytes):
@@ -178,7 +181,7 @@ class Socks5Client:
         started = time.monotonic()
         stage = "proxy_connect"
         sock: socket.socket | None = None
-        relay: SpliceRelay | None = None
+        relay: Relay | None = None
         try:
             logger.debug(
                 "SOCKS client connecting client_id=%s session_id=%s proxy=%r "
@@ -210,8 +213,12 @@ class Socks5Client:
                             "upstream username/password authentication failed"
                         )
                 if source is not None:
-                    relay = SpliceRelay(
-                        source, sock, byte_budget=byte_budget, call_budget=call_budget
+                    relay = create_relay(
+                        source,
+                        sock,
+                        backend=relay_backend,
+                        byte_budget=byte_budget,
+                        call_budget=call_budget,
                     )
                 stage = "connect_reply"
                 await loop.sock_sendall(sock, encode_connect(target) + initial_data)
@@ -234,7 +241,7 @@ class Socks5Client:
         except ProtocolError as exc:
             self._log_failure(session_id, target, stage, started, exc)
             if relay is not None:
-                relay.close()
+                await relay.aclose()
             if sock is not None:
                 sock.close()
             raise ProtocolError(f"invalid upstream handshake: {exc}") from exc
@@ -252,7 +259,7 @@ class Socks5Client:
                     stage,
                 )
             if relay is not None:
-                relay.close()
+                await relay.aclose()
             if sock is not None:
                 sock.close()
             raise

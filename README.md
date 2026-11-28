@@ -1,12 +1,12 @@
 # socks5-kit
 
-可嵌入其他网络项目的 Python 网络模块，使用 uv 管理，要求 Python 3.14 和 Linux。
+可嵌入其他网络项目的 Python 网络模块，使用 uv 管理，要求 Python 3.14。
 运行时无第三方依赖，使用调用方的 asyncio 事件循环。
 
 ## 功能
 
 - **SOCKS5 目标改写中继**：接收 IPv4、IPv6 或域名目标，由同步或异步 callback 改写为域名，
-  经指定上游 SOCKS5 建连，随后通过双向 Linux `splice` / pipe 透传。入站用户名和密码交给 callback 决策。
+  经指定上游 SOCKS5 建连，随后双向透传。入站用户名和密码交给 callback 决策。
 - **SOCKS5 客户端**：独立建立 TCP 隧道，支持三种地址类型、可选用户名/密码认证、写半关闭，
   以及随 CONNECT 发送首段数据。
 - **callback DNS 服务器**：支持 UDP/TCP 上的 A、AAAA 和 CNAME；可选上游 DNS 补查 CNAME 对应地址。
@@ -57,6 +57,12 @@ asyncio.run(main())
 将示例域名、上游地址和改写规则换成实际配置。callback 返回 `None` 表示拒绝。
 `Target(host, port)` 的字符串始终表示域名；IP 使用 `ipaddress.IPv4Address` 或 `IPv6Address` 对象。
 
+TCP 默认使用跨平台的 asyncio recv/send 循环，支持 Linux、macOS 和 Windows 默认事件循环。
+在 `ServerOptions`、`ReverseServerOptions` 或 `ReverseAgentOptions` 中设置
+`relay_backend="splice"` 可选择 Linux 专用的 splice / pipe 转发；默认值为 `"recv_send"`。
+两种方式均支持背压、TCP 半关闭和 reverse 首包流水，Server 和 Agent 可以分别选择。
+每条转发业务默认占两个 socket FD；splice 另需四个 pipe FD。
+
 ## 文档
 
 - [SOCKS5 架构与 API](docs/architecture.md)
@@ -78,5 +84,6 @@ uv run ruff format --check .
 uv build
 ```
 
-PR 自动运行 Linux / Python 3.14 测试；`master` 检查通过后自动发布 wheel 到 GitHub Release。
+PR 自动运行 Linux 全量测试，以及 macOS / Windows 的跨平台 TCP 测试；使用 Python 3.14。
+`master` 全部检查通过后自动发布 wheel 到 GitHub Release。
 版本按 UTC 日期编号，例如 `2026.10.24.1`，同日序号递增。

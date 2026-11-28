@@ -19,7 +19,8 @@ from .test_tcp import Service, run, upstream_request
 pytestmark = pytest.mark.tcp_loopback
 
 
-def test_large_payload_and_forward_eof_precede_rep_without_reverse_prefetch():
+@pytest.mark.parametrize("backend", ["recv_send", "splice"])
+def test_large_payload_and_forward_eof_precede_rep_without_reverse_prefetch(backend):
     async def scenario():
         loop = asyncio.get_running_loop()
         baseline = len(os.listdir("/proc/self/fd"))
@@ -58,6 +59,7 @@ def test_large_payload_and_forward_eof_precede_rep_without_reverse_prefetch():
                         source,
                         byte_budget=4096,
                         call_budget=3,
+                        relay_backend=backend,
                     )
                 )
                 await received.wait()
@@ -67,8 +69,9 @@ def test_large_payload_and_forward_eof_precede_rep_without_reverse_prefetch():
                 tunnel, relay = await connect_task
                 try:
                     assert tunnel.bound_address == bound
-                    assert relay.byte_budget == 4096 and relay.call_budget == 3
-                    assert relay._directions[0].done
+                    if backend == "splice":
+                        assert relay.byte_budget == 4096 and relay.call_budget == 3
+                        assert relay._directions[0].done
                     with pytest.raises(BlockingIOError):
                         sender.recv(1, socket.MSG_PEEK)
                     # A caller's own reply must precede any target application byte.
@@ -81,7 +84,7 @@ def test_large_payload_and_forward_eof_precede_rep_without_reverse_prefetch():
                     assert await loop.sock_recv(sender, 1) == b""
                     await relay.wait()
                 finally:
-                    relay.close()
+                    await relay.aclose()
                     tunnel.close()
         assert len(os.listdir("/proc/self/fd")) == baseline
 
@@ -145,6 +148,7 @@ def test_pipelined_failure_reclaims_socket_pipes_and_pending_reply_reader(
                         source,
                         byte_budget=4096,
                         call_budget=3,
+                        relay_backend="splice" if failure == "splice" else "recv_send",
                     )
                 )
                 await entered.wait()
@@ -203,6 +207,7 @@ def test_both_pipes_are_allocated_before_connect_and_reclaimed_on_failure(monkey
                         source,
                         byte_budget=4096,
                         call_budget=3,
+                        relay_backend="splice",
                     )
                 assert allocations == 2
                 assert source.fileno() >= 0

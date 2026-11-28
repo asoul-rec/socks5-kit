@@ -430,3 +430,28 @@ Server 的 OSError 日志增加 `errno`。逻辑配额及 reverse 协议不变�
 
 全量 **881 passed，无跳过**，启用 asyncio debug、Python dev 模式、`-W error`
 及 DEBUG 日志；Ruff 与格式检查通过。
+
+## 默认跨平台 recv/send 与可选 splice（2026-11-28）
+
+`ServerOptions`、`ReverseServerOptions`、`ReverseAgentOptions` 新增
+`relay_backend="recv_send"`，显式传 `"splice"` 保留 Linux 后端，不自动回退。
+默认每方向按 64 KiB 块收发，写完才读下一块，累计发送 256 KiB 后让出事件循环；
+不分配 pipe，保留背压、双向半关闭及先上行、消费完整控制回复后才开启下行的机制。
+取消时等待转发 I/O 退出再关闭 socket。benchmark 工具改为选择实际生产后端，
+原有历史 benchmark 结果不作更改。
+
+reverse 空闲资源使用可取消的 `sock_recv` 任务检测断连，领取后等待任务退出再发送 CONNECT，
+避免占用 Windows ProactorEventLoop 不支持的公开 FD watcher；应急 FD 限于 POSIX，
+处理不存在的 `O_CLOEXEC` 和 Windows 的 Winsock 资源错误号。
+
+新增 38 项检查：后端选项及错误值、两种后端的大数据/背压/半关闭/取消、
+控制回复与 payload 边界、两侧四种后端组合经真实代理反复连接、默认路径禁用
+pipe/splice/公开 FD watcher、非 POSIX 无应急文件 FD、空闲 EOF 与非法数据回收。
+既有 pipe 失败用例显式选择 splice，首包流水用例分别运行两种后端。
+模拟代理关闭时用 shield 保护共享的 StreamWriter close waiter，防止取消影响另一位关闭等待者。
+
+Linux / Python 3.14.8 全量 **919 passed，无跳过**，启用 asyncio debug、Python dev 模式、
+`-W error` 及 DEBUG 日志。Ruff、格式检查、locked 离线同步及 wheel 构建通过；
+在独立虚拟环境安装 wheel，确认从 site-packages 导入，三类 options 均默认 recv/send。
+工作流 YAML 校验通过；新增 macOS / Windows 原生 TCP 和选项测试 job，Release 等待所有
+平台检查。当前本机仅有 Linux，macOS / Windows 原生执行结果须在推送后由 CI 验证。

@@ -123,11 +123,11 @@ Server 的 `reverse_target_connected.elapsed_ms` 从发送反向 CONNECT 前开�
 不会再发送第二份 SOCKS 回复。
 
 `reverse_accept_resource_exhausted` 的 `stage` 区分预留应急 FD 的 `accept_reserve`、
-接受 socket 的 `accept` 和设置 socket 的 `connection_setup`。`errno` 是 Linux 错误号，
-例如 `24` 为进程 FD 上限耗尽。`rejected=True` 表示已关闭一条新连接；若资源不足或
+接受 socket 的 `accept` 和设置 socket 的 `connection_setup`。`errno` 是操作系统错误号，
+例如 POSIX 的 `24` 为进程 FD 上限耗尽。`rejected=True` 表示已关闭一条新连接；若资源不足或
 接入竞争使应急 accept 也失败，记录 `False`，待接入连接仍由内核监听队列持有。
 这类异常不终止 Server，也不关闭已有业务；接入循环每次等待 100ms 后重试，避免忙循环。
-每个 ReverseServer 监听器额外预留一个 `/dev/null` FD，用于耗尽时接受并关闭一条新连接，
+POSIX 上每个 ReverseServer 监听器额外预留一个 `/dev/null` FD，用于耗尽时接受并关闭一条新连接，
 随后重新预留；关闭 Server 时释放。其他不可恢复的监听器错误仍使用 ERROR 并停止服务。
 业务阶段的 `reverse_session_failed` 若来自带错误号的 `OSError`，也会包含 `errno`；
 例如 `stage=pipe_setup errno=24` 表示 splice pipe 分配失败，只拒绝当前业务并回收其资源。
